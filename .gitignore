@@ -1,0 +1,22 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+
+# Testing cache
+.pytest_cache/
+
+# Type checking cache
+.mypy_cache/
+
+# Linting cache
+.ruff_cache/
+
+# Packaging & build artifacts
+*.egg-info/
+dist/
+build/
+
+# Environment variables
+.env

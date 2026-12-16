@@ -1,0 +1,14 @@
+from enum import StrEnum
+
+
+class TransactionType(StrEnum):
+    DEPOSIT = "DEPOSIT"
+    WITHDRAWAL = "WITHDRAWAL"
+    TRANSFER = "TRANSFER"
+    PAYMENT = "PAYMENT"
+    REFUND = "REFUND"
+    REVERSAL = "REVERSAL"
+    FX_CONVERSION = "FX_CONVERSION"
+    FEE = "FEE"
+    ADJUSTMENT = "ADJUSTMENT"
+    HOLD_CAPTURE = "HOLD_CAPTURE"

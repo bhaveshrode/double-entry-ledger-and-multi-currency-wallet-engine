@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wallet-ledger-postgres
+    restart: unless-stopped
+
+    environment:
+      - POSTGRES_DB=wallet_ledger
+      - POSTGRES_USER=ledger_user
+      - POSTGRES_PASSWORD=ledger_dev_password
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ledger_user -d wallet_ledger
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+    networks:
+      - ledger_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: wallet-ledger-redis
+    restart: unless-stopped
+
+    command: redis-server --appendonly yes
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - redis_data:/data
+
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+    networks:
+      - ledger_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  ledger_network:
+    driver: bridge
