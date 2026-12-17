@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import ClassVar
+from typing import ClassVar, Mapping
 
 from ledger.domain.exceptions import InvalidCurrencyError
 
@@ -20,15 +20,13 @@ class Currency:
     code: str
     exponent: int
 
-    _SUPPORTED: ClassVar[dict[str, int]] = {
+    _REGISTRY: ClassVar[Mapping[str, int]] = MappingProxyType({
         "USD": 2,
         "EUR": 2,
         "INR": 2,
         "JPY": 0,
         "KWD": 3,
-    }
-
-    _REGISTRY: ClassVar = MappingProxyType(_SUPPORTED)
+    })
 
     def __post_init__(self) -> None:
         if not isinstance(self.code, str):

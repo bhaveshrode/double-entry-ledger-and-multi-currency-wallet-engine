@@ -41,3 +41,13 @@ def test_currency_is_immutable() -> None:
 def test_boolean_exponent_is_rejected() -> None:
     with pytest.raises(InvalidCurrencyError):
         Currency(code="JPY", exponent=True)
+
+def test_currency_precision_remains_unchanged():
+    assert Currency._REGISTRY["USD"] == 2
+    assert Currency._REGISTRY["EUR"] == 2
+    assert Currency._REGISTRY["INR"] == 2
+    assert Currency._REGISTRY["JPY"] == 0
+    assert Currency._REGISTRY["KWD"] == 3
+
+def test_currency_registry_has_no_mutable_backing_attribute():
+    assert not hasattr(Currency, "_SUPPORTED")
