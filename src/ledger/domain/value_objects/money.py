@@ -22,8 +22,23 @@ from ledger.domain.value_objects.currency import Currency
 #
 # Allowing negative money is useful for representing signed accounting adjustments. It does not mean negative journal posting amounts are permitted.
 
+# PostgreSQL BIGINT supported range.
+MIN_AMOUNT = -(2**63)
+MAX_AMOUNT = 2**63 - 1
+
 @dataclass(frozen = True, slots = True)
 class Money:
+    """
+    Monetary value represented as integer minor units.
+
+    Persistence policy:
+        Amounts must fit PostgreSQL BIGINT.
+
+    Supported range: -9,223,372,036,854,775,808 through 9,223,372,036,854,775,807
+
+    Zero and negative values are permitted because Money also represents signed accounting adjustments.
+    """
+
     amount: int
     currency: Currency
 
@@ -31,6 +46,12 @@ class Money:
         if isinstance(self.amount, bool) or not isinstance(self.amount, int):
             raise InvalidAmountError(
                 "Money amount must be an integer in minor units"
+            )
+
+        if not MIN_AMOUNT <= self.amount <= MAX_AMOUNT:
+            raise InvalidAmountError(
+                f"Money amount must be between {MIN_AMOUNT} "
+                f"and {MAX_AMOUNT} minor units"
             )
 
         if not isinstance(self.currency, Currency):

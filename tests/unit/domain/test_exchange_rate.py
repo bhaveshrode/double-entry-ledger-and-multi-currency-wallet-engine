@@ -60,3 +60,87 @@ def test_exchange_rate_inversion() -> None:
     assert inverse.base_currency.code == "INR"
     assert inverse.quote_currency.code == "USD"
     assert inverse.rate == Decimal("0.5")
+
+@pytest.fixture
+def usd():
+    return Currency.from_code("USD")
+
+@pytest.fixture
+def inr():
+    return Currency.from_code("INR")
+
+def test_creates_valid_exchange_rate(usd, inr):
+    rate = ExchangeRate(
+        usd, inr, Decimal("84.50")
+    )
+
+    assert rate.rate == Decimal("84.50")
+    assert not rate.is_derived
+
+def test_rejects_zero_rate(usd, inr):
+    with pytest.raises(InvalidQuoteError):
+        ExchangeRate(usd, inr, Decimal("0"))
+
+def test_rejects_negative_rate(usd, inr):
+    with pytest.raises(InvalidQuoteError):
+        ExchangeRate(usd, inr, Decimal("-1"))
+
+def test_rejects_float_rate(usd, inr):
+    with pytest.raises(InvalidQuoteError):
+        ExchangeRate(usd, inr, 84.50)
+
+def test_rejects_infinite_rate(usd, inr):
+    with pytest.raises(InvalidQuoteError):
+        ExchangeRate(usd, inr, Decimal("Infinity"))
+
+def test_rejects_nan_rate(usd, inr):
+    with pytest.raises(InvalidQuoteError):
+        ExchangeRate(usd, inr, Decimal("NaN"))
+
+def test_rejects_same_currency(usd):
+    with pytest.raises(InvalidQuoteError):
+        ExchangeRate(usd, usd, Decimal("1"))
+
+def test_inverts_exchange_rate(usd, inr):
+    rate = ExchangeRate(
+        usd, inr, Decimal("2"),
+    )
+
+    inverted = rate.invert()
+
+    assert inverted.base_currency == inr
+    assert inverted.quote_currency == usd
+    assert inverted.rate == Decimal("0.5")
+    assert inverted.is_derived
+
+def test_inverts_repeating_decimal(usd, inr):
+    rate = ExchangeRate(
+        usd, inr, Decimal("3"),
+    )
+
+    inverted = rate.invert()
+
+    assert inverted.rate == (
+        Decimal("0." + "3" * 50)
+    )
+
+def test_double_inversion_restores_original_rate(usd, inr):
+    original = ExchangeRate(
+        usd, inr, Decimal("3"),
+    )
+
+    restored = original.invert().invert()
+
+    assert restored.rate == original.rate
+    assert restored.base_currency == original.base_currency
+    assert restored.quote_currency == original.quote_currency
+    assert not restored.is_derived
+
+def test_preserves_high_precision_original_rate(usd, inr):
+    original_rate = Decimal("84.123456789123456789")
+
+    rate = ExchangeRate(
+        usd, inr, original_rate
+    )
+
+    assert rate.rate == original_rate

@@ -5,7 +5,7 @@ from ledger.domain.exceptions import (
     InvalidAmountError,
 )
 from ledger.domain.value_objects.currency import Currency
-from ledger.domain.value_objects.money import Money
+from ledger.domain.value_objects.money import Money, MIN_AMOUNT, MAX_AMOUNT
 
 
 @pytest.fixture
@@ -87,3 +87,36 @@ def test_money_is_immutable(inr: Currency) -> None:
 
     with pytest.raises(AttributeError):
         money.amount = 2000  # type: ignore[misc]
+
+def test_accepts_maximum_bigint_amount(usd):
+    money = Money(MAX_AMOUNT, usd)
+    assert money.amount == MAX_AMOUNT
+
+def test_accepts_minimum_bigint_amount(usd):
+    money = Money(MIN_AMOUNT, usd)
+    assert money.amount == MIN_AMOUNT
+
+def test_rejects_amount_above_bigint_range(usd):
+    with pytest.raises(InvalidAmountError):
+        Money(MAX_AMOUNT + 1, usd)
+
+def test_rejects_amount_below_bigint_range(usd):
+    with pytest.raises(InvalidAmountError):
+        Money(MIN_AMOUNT - 1, usd)
+
+@pytest.mark.parametrize("amount", [True, False, 1.5, "100"])
+def test_rejects_non_integer_amounts(usd, amount):
+    with pytest.raises(InvalidAmountError):
+        Money(amount, usd)
+
+def test_addition_overflow_is_rejected(usd):
+    money = Money(MAX_AMOUNT, usd)
+
+    with pytest.raises(InvalidAmountError):
+        money + Money(1, usd)
+
+def test_subtraction_overflow_is_rejected(usd):
+    money = Money(MIN_AMOUNT, usd)
+
+    with pytest.raises(InvalidAmountError):
+        money - Money(1, usd)
