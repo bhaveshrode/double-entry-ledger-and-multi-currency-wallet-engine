@@ -1,14 +1,16 @@
-from ledger.domain.exceptions import InvalidAmountError
 
 from dataclasses import dataclass
 from decimal import (
+    Decimal,
+    InvalidOperation,
     ROUND_DOWN,
     ROUND_FLOOR,
     ROUND_HALF_EVEN,
     ROUND_HALF_UP,
-    Decimal,
-    InvalidOperation,
 )
+
+from ledger.domain.exceptions import InvalidAmountError
+
 
 SUPPORTED_ROUNDING_MODES = frozenset({
     ROUND_HALF_UP,
@@ -42,6 +44,11 @@ class RoundingPolicy:
     rounding_mode: str = ROUND_HALF_EVEN
 
     def __post_init__(self) -> None:
+        if not isinstance(self.rounding_mode, str):
+            raise InvalidAmountError(
+                "Rounding mode must be a string"
+            )
+
         if self.rounding_mode not in SUPPORTED_ROUNDING_MODES:
             raise InvalidAmountError(
                 f"Unsupported rounding mode: {self.rounding_mode}"

@@ -117,3 +117,28 @@ def test_rejects_amount_exceeding_decimal_context():
             Decimal("1e100"),
             2,
         )
+
+@pytest.mark.parametrize(
+    "rounding_mode",
+    [
+        [],
+        {},
+        None,
+        123,
+        True,
+    ],
+)
+def test_rejects_non_string_rounding_mode(rounding_mode):
+    with pytest.raises(
+        InvalidAmountError,
+        match="Rounding mode must be a string",
+    ):
+        RoundingPolicy(rounding_mode)
+
+
+def test_rejects_unsupported_string_rounding_mode():
+    with pytest.raises(
+        InvalidAmountError,
+        match="Unsupported rounding mode",
+    ):
+        RoundingPolicy("INVALID")

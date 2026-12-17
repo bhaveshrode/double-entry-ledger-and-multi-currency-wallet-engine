@@ -120,3 +120,9 @@ def test_subtraction_overflow_is_rejected(usd):
 
     with pytest.raises(InvalidAmountError):
         money - Money(1, usd)
+
+def test_negation_overflow_is_rejected(usd):
+    money = Money(MIN_AMOUNT, usd)
+
+    with pytest.raises(InvalidAmountError):
+        -money
