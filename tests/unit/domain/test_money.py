@@ -5,7 +5,7 @@ from ledger.domain.exceptions import (
     InvalidAmountError,
 )
 from ledger.domain.value_objects.currency import Currency
-from ledger.domain.value_objects.money import Money, MIN_AMOUNT, MAX_AMOUNT
+from ledger.domain.value_objects.money import MAX_AMOUNT, MIN_AMOUNT, Money
 
 
 @pytest.fixture

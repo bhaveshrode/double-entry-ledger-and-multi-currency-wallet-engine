@@ -1,9 +1,16 @@
-from decimal import Decimal, ROUND_HALF_UP, ROUND_HALF_EVEN
+from decimal import (
+    ROUND_DOWN,
+    ROUND_FLOOR,
+    ROUND_HALF_EVEN,
+    ROUND_HALF_UP,
+    Decimal,
+)
 
 import pytest
 
-from ledger.domain.value_objects.rounding_policy import RoundingPolicy
 from ledger.domain.exceptions import InvalidAmountError
+from ledger.domain.value_objects.currency import Currency
+from ledger.domain.value_objects.rounding_policy import RoundingPolicy
 
 
 @pytest.mark.parametrize(
@@ -45,15 +52,16 @@ def test_round_half_even(value, expected):
 
     assert result == Decimal(expected)
 
-def test_rounds_by_jpy_without_decimal_places():
+def test_rounds_jpy_to_zero_decimal_places():
+    currency = Currency.from_code("JPY")
     policy = RoundingPolicy(ROUND_HALF_UP)
 
     result = policy.round(
-        Decimal("1.2345"),
-        3,
+        Decimal("123.5"),
+        currency.exponent,
     )
 
-    assert result == Decimal("1.235")
+    assert result == Decimal("124")
 
 def test_rejects_float():
     policy = RoundingPolicy()
@@ -70,3 +78,42 @@ def test_rejects_negative_decimal_places():
 def test_rejects_invalid_rounding_mode():
     with pytest.raises(InvalidAmountError):
         RoundingPolicy("INVALID")
+
+@pytest.mark.parametrize(
+    ("mode", "value", "expected"),
+    [
+        (ROUND_HALF_UP, "1.235", "1.24"),
+        (ROUND_HALF_UP, "1.245", "1.25"),
+        (ROUND_HALF_UP, "-1.235", "-1.24"),
+        (ROUND_HALF_UP, "-1.245", "-1.25"),
+
+        (ROUND_HALF_EVEN, "1.235", "1.24"),
+        (ROUND_HALF_EVEN, "1.245", "1.24"),
+        (ROUND_HALF_EVEN, "-1.235", "-1.24"),
+        (ROUND_HALF_EVEN, "-1.245", "-1.24"),
+
+        (ROUND_DOWN, "1.239", "1.23"),
+        (ROUND_DOWN, "-1.239", "-1.23"),
+
+        (ROUND_FLOOR, "1.239", "1.23"),
+        (ROUND_FLOOR, "-1.239", "-1.24"),
+    ],
+)
+def test_rounding_modes(mode, value, expected):
+    policy = RoundingPolicy(mode)
+
+    result = policy.round(
+        Decimal(value),
+        2,
+    )
+
+    assert result == Decimal(expected)
+
+def test_rejects_amount_exceeding_decimal_context():
+    policy = RoundingPolicy(ROUND_HALF_EVEN)
+
+    with pytest.raises(InvalidAmountError):
+        policy.round(
+            Decimal("1e100"),
+            2,
+        )

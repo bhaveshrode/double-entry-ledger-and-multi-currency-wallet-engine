@@ -1,8 +1,10 @@
+from ledger.domain.exceptions import InvalidCurrencyError
+
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import ClassVar, Mapping
+from typing import ClassVar
 
-from ledger.domain.exceptions import InvalidCurrencyError
 
 # Design decisions
 # A currency is a Value Object because its identity is determined by its currency code and exponent.

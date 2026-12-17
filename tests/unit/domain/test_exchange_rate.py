@@ -75,7 +75,6 @@ def test_creates_valid_exchange_rate(usd, inr):
     )
 
     assert rate.rate == Decimal("84.50")
-    assert not rate.is_derived
 
 def test_rejects_zero_rate(usd, inr):
     with pytest.raises(InvalidQuoteError):
@@ -101,18 +100,6 @@ def test_rejects_same_currency(usd):
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, usd, Decimal("1"))
 
-def test_inverts_exchange_rate(usd, inr):
-    rate = ExchangeRate(
-        usd, inr, Decimal("2"),
-    )
-
-    inverted = rate.invert()
-
-    assert inverted.base_currency == inr
-    assert inverted.quote_currency == usd
-    assert inverted.rate == Decimal("0.5")
-    assert inverted.is_derived
-
 def test_inverts_repeating_decimal(usd, inr):
     rate = ExchangeRate(
         usd, inr, Decimal("3"),
@@ -124,17 +111,6 @@ def test_inverts_repeating_decimal(usd, inr):
         Decimal("0." + "3" * 50)
     )
 
-def test_double_inversion_restores_original_rate(usd, inr):
-    original = ExchangeRate(
-        usd, inr, Decimal("3"),
-    )
-
-    restored = original.invert().invert()
-
-    assert restored.rate == original.rate
-    assert restored.base_currency == original.base_currency
-    assert restored.quote_currency == original.quote_currency
-    assert not restored.is_derived
 
 def test_preserves_high_precision_original_rate(usd, inr):
     original_rate = Decimal("84.123456789123456789")
@@ -144,3 +120,67 @@ def test_preserves_high_precision_original_rate(usd, inr):
     )
 
     assert rate.rate == original_rate
+
+def test_inversion_does_not_preserve_original_provenance(usd, inr):
+    original = ExchangeRate(
+        usd,
+        inr,
+        Decimal("3"),
+    )
+
+    inverted = original.invert()
+
+    independently_created = ExchangeRate(
+        inr,
+        usd,
+        inverted.rate,
+    )
+
+    assert inverted == independently_created
+
+
+def test_equal_exchange_rates_have_equivalent_inversion(
+    usd,
+    inr,
+):
+    first = ExchangeRate(
+        usd,
+        inr,
+        Decimal("3"),
+    )
+
+    second = ExchangeRate(
+        usd,
+        inr,
+        Decimal("3"),
+    )
+
+    assert first == second
+    assert first.invert() == second.invert()
+
+
+def test_double_inversion_preserves_currency_direction(usd, inr):
+    original = ExchangeRate(
+        usd,
+        inr,
+        Decimal("3"),
+    )
+
+    restored = original.invert().invert()
+
+    assert restored.base_currency == original.base_currency
+    assert restored.quote_currency == original.quote_currency
+
+    # Double inversion is numerically close to the original.
+    assert abs(restored.rate - original.rate) < Decimal("1e-49")
+
+def test_double_inversion_can_produce_approximation(usd, inr):
+    original = ExchangeRate(
+        usd,
+        inr,
+        Decimal("7"),
+    )
+
+    restored = original.invert().invert()
+
+    assert restored.rate != original.rate

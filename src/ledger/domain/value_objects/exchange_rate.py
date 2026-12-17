@@ -1,5 +1,5 @@
-from dataclasses import dataclass, field
-from decimal import Decimal, ROUND_HALF_EVEN, localcontext
+from dataclasses import dataclass
+from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 
 from ledger.domain.exceptions import InvalidQuoteError
 from ledger.domain.value_objects.currency import Currency
@@ -28,28 +28,28 @@ INVERSION_PRECISION = 50
 @dataclass(frozen = True, slots = True)
 class ExchangeRate:
     """
-    Directional exchange rate.
+    Directional exchange rate between two currencies.
+
+    Rate interpretation:
+        1 base currency = rate quote currency.
 
     Example: 
         1 USD = 84.50 INR
 
-    Inverted rates are finite Decimal approximations.
-    The original rate is retained to prevent precision drift when reversing an inversion.
+    Design decisions:
+    1. Exchange rates use Decimal, never float.
+    2. Rates must be positive and finite.
+    3. Base and quote currencies must differ.
+    4. Inversion uses 50 significant digits.
+    5. Inverted rates are finite-precision approximations.
+    6. No inversion history is stored in this value object.
+
+    Inverting an inverted rate may not reproduce the original rate exactly because the first inversion is approximate.
     """
 
     base_currency: Currency
     quote_currency: Currency
     rate: Decimal
-
-    _inverse_source: tuple[
-        Currency, 
-        Currency, 
-        Decimal,
-    ] | None = field(
-        default = None, 
-        repr = False, 
-        compare = False,
-    )
 
     def __post_init__(self) -> None:
         if not isinstance(self.base_currency, Currency):
@@ -69,24 +69,7 @@ class ExchangeRate:
         if not self.rate.is_finite() or self.rate <= 0:
             raise InvalidQuoteError("Exchange rate must be positive and finite")
 
-    @property
-    def is_derived(self) -> bool:
-        return self._inverse_source is not None
-
     def invert(self) -> "ExchangeRate":
-        # Restore the original exact rate when reversing an inversion created by this object.
-        if self._inverse_source is not None:
-            original_base, original_quote, original_rate = (
-                self._inverse_source
-            )
-
-            return ExchangeRate(
-                base_currency = original_base,
-                quote_currency = original_quote,
-                rate = original_rate,
-            )
-
-        # Calculate a finite-precision reciprocal.
         with localcontext() as context:
             context.prec = INVERSION_PRECISION
             context.rounding = ROUND_HALF_EVEN
@@ -94,12 +77,7 @@ class ExchangeRate:
             inverted_rate = Decimal("1") / self.rate
 
         return ExchangeRate(
-            base_currency = self.quote_currency,
-            quote_currency = self.base_currency,
-            rate = inverted_rate,
-            _inverse_source = (
-                self.base_currency,
-                self.quote_currency,
-                self.rate,
-            ),
+            base_currency=self.quote_currency,
+            quote_currency=self.base_currency,
+            rate=inverted_rate,
         )
