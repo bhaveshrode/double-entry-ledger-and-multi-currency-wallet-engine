@@ -51,3 +51,9 @@ def test_currency_precision_remains_unchanged():
 
 def test_currency_registry_has_no_mutable_backing_attribute():
     assert not hasattr(Currency, "_SUPPORTED")
+
+def test_currency_registry_is_immutable():
+    with pytest.raises(TypeError):
+        Currency._REGISTRY["INR"] = 3
+
+    assert Currency.from_code("INR").exponent == 2
