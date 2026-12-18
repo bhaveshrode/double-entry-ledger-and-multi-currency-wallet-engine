@@ -14,7 +14,7 @@ from ledger.domain.value_objects.currency import Currency
 from ledger.domain.value_objects.money import Money
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen = True, slots = True, eq = False)
 class Account:
     """
     Represents a ledger account.
@@ -47,6 +47,15 @@ class Account:
         self._validate_status()
         self._validate_overdraft_limit()
         self._validate_created_at()
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Account):
+            return NotImplemented
+
+        return self.id == other.id
+
+    def __hash__(self) -> int:
+        return hash(self.id)
 
     def _validate_identity(self) -> None:
         if not isinstance(self.id, UUID):
@@ -82,11 +91,6 @@ class Account:
 
     def _validate_overdraft_limit(self) -> None:
         if self.overdraft_limit is None:
-            object.__setattr__(
-                self,
-                "overdraft_limit",
-                Money.zero(self.currency),
-            )
             return
 
         if not isinstance(self.overdraft_limit, Money):

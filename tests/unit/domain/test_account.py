@@ -81,11 +81,10 @@ def test_account_creation_generates_unique_ids(
 # Overdraft validation
 # ---------------------------------------------------------
 
-def test_default_overdraft_limit_is_zero(
-    account: Account,
-    inr: Currency,
+def test_default_overdraft_limit_is_none(
+    account: Account
 ) -> None:
-    assert account.overdraft_limit == Money.zero(inr)
+    assert account.overdraft_limit is None
 
 
 def test_account_creation_with_overdraft_limit(
@@ -398,3 +397,67 @@ def test_account_timestamp_must_be_datetime(
             currency=inr,
             created_at="2026-12-17",  # type: ignore[arg-type]
         )
+
+# ---------------------------------------------------------
+# Account identity and hashing
+# ---------------------------------------------------------
+
+def test_acounts_with_same_ids_are_equal(
+    inr: Currency,
+) -> None:
+    account_id = uuid4()
+
+    first = Account(
+        account_type = AccountType.ASSET,
+        currency = inr,
+        id = account_id,
+    )
+
+    second = Account(
+        account_type = AccountType.ASSET,
+        currency = inr,
+        id = account_id,
+    )
+
+    assert first == second
+
+def test_accounts_with_different_ids_are_not_equal(
+    inr: Currency,
+) -> None:
+    first = Account(
+        account_type = AccountType.ASSET,
+        currency = inr,
+    )
+
+    second = Account(
+        account_type = AccountType.ASSET,
+        currency = inr,
+    )
+
+    assert first != second
+
+def test_account_hash_remains_stable_after_status_change(
+    account: Account,
+) -> None:
+    original_hash = hash(account)
+
+    account.freeze()
+
+    assert hash(account) == original_hash
+
+    account.activate()
+
+    assert hash(account) == original_hash
+
+def test_account_remains_retrievable_from_set_after_status_change(
+    account: Account,
+) -> None:
+    accounts = {account}
+
+    account.freeze()
+
+    assert account in accounts
+
+    account.activate()
+
+    assert account in accounts
