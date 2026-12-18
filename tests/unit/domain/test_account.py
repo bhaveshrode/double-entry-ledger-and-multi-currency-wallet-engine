@@ -402,7 +402,7 @@ def test_account_timestamp_must_be_datetime(
 # Account identity and hashing
 # ---------------------------------------------------------
 
-def test_acounts_with_same_ids_are_equal(
+def test_accounts_with_same_ids_are_equal(
     inr: Currency,
 ) -> None:
     account_id = uuid4()

@@ -30,6 +30,11 @@ class Account:
 
     account_type: AccountType
     currency: Currency
+    overdraft_limit: Money | None = None
+    """
+    None means no overdraft facility is configured.
+    It must never be interpreted as unlimited overdraft.
+    """
 
     id: UUID = field(default_factory=uuid4)
     owner_id: UUID | None = None
