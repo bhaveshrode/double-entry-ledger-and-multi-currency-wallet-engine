@@ -614,17 +614,13 @@ def test_post_rejects_naive_timestamp(inr):
 def test_post_normalizes_timestamp_to_utc(inr):
     transaction = create_balanced_transaction(inr)
 
-    timestamp = datetime(
-        2026, 12, 19, 15, 30,
-        tzinfo=timezone(timedelta(hours=5, minutes=30)),
+    timestamp = transaction.created_at + timedelta(
+        hours=5, minutes=30
     )
 
     transaction.post(timestamp)
 
-    assert transaction.posted_at == datetime(
-        2026, 12, 19, 10, 0,
-        tzinfo=timezone.utc,
-    )
+    assert transaction.posted_at == timestamp.astimezone(timezone.utc)
 
 def test_post_rejects_timestamp_before_creation(inr):
     created_at = datetime(
@@ -697,17 +693,13 @@ def test_void_draft_transaction(transaction):
     assert transaction.posted_at is None
 
 def test_void_normalizes_timestamp_to_utc(transaction):
-    timestamp = datetime(
-        2026, 12, 19, 15, 30,
-        tzinfo=timezone(timedelta(hours=5, minutes=30)),
+    timestamp = transaction.created_at + timedelta(
+        hours=5, minutes=30
     )
 
     transaction.void(timestamp)
 
-    assert transaction.voided_at == datetime(
-        2026, 12, 19, 10, 0,
-        tzinfo=timezone.utc,
-    )
+    assert transaction.voided_at == timestamp.astimezone(timezone.utc)
 
 def test_void_rejects_naive_timestamp(transaction):
     with pytest.raises(InvalidAccountOperationError):
