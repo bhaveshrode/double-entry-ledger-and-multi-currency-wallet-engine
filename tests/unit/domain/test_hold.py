@@ -1023,7 +1023,7 @@ def test_holds_with_same_id_are_equal(
     assert first == second
 
 
-def test_holds_with_different_ids_are_not_equal(
+def test_hold_identity_equality_ignores_other_attributes(
     inr: Currency,
 ) -> None:
     first = Hold(
