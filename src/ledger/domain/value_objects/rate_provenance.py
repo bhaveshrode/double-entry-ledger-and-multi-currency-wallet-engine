@@ -95,7 +95,7 @@ class RateProvenance:
         timestamp: datetime,
         field_name: str,
     ) -> datetime:
-        if  not isinstance(timestamp, datetime):
+        if not isinstance(timestamp, datetime):
             raise InvalidQuoteError(
                 f"{field_name} must be a datetime"
             )
