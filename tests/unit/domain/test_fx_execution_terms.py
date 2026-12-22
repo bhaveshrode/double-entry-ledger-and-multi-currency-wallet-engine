@@ -606,3 +606,29 @@ def test_terms_can_be_reconstructed_through_normal_constructor(
 
     assert reconstructed == original
     assert hash(reconstructed) == hash(original)
+
+@pytest.mark.parametrize(
+    "field,invalid_value,expected_exception",
+    [
+        ("target_amount", None, InvalidAmountError),
+        ("reference_rate", None, InvalidQuoteError),
+        ("offered_rate", None, InvalidQuoteError),
+        ("spread", 0.005, InvalidQuoteError),
+        ("fee_amount", None, InvalidAmountError),
+        ("rounding_policy", None, InvalidQuoteError),
+        ("pricing_policy_version", 123, InvalidQuoteError),
+        ("rate_provenance", None, InvalidQuoteError),
+    ],
+)
+def test_later_field_type_validation_precedes_source_value_validation(
+    make_terms,
+    usd,
+    field,
+    invalid_value,
+    expected_exception,
+):
+    with pytest.raises(expected_exception):
+        make_terms(
+            source_amount=Money(0, usd),
+            **{field: invalid_value},
+        )
