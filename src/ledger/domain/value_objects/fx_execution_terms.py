@@ -97,11 +97,6 @@ class FXExecutionTerms:
         source_currency = self.source_amount.currency
         target_currency = self.target_amount.currency
 
-        if source_currency == target_currency:
-            raise CurrencyMismatchError(
-                "Source and target currencies must differ"
-            )
-
         if self.fee_amount.currency != source_currency:
             raise CurrencyMismatchError(
                 "Fee currency must match source currency"
@@ -151,7 +146,7 @@ class FXExecutionTerms:
 
         # Stage 5: Validate derived total source debit.
         # Discard the result; do not cache it.
-        self.source_amount + self.fee_amount
+        _ = self.source_amount + self.fee_amount
 
     @property
     def total_source_debit(self) -> Money:

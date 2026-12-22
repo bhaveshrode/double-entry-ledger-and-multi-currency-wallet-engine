@@ -476,3 +476,133 @@ def test_different_field_values_produce_unequal_terms(
     second = make_terms(**{field: changed_value})
 
     assert first != second
+
+
+# Systematic type-precedence coverage
+@pytest.mark.parametrize(
+    "first_invalid_field,expected_exception",
+    [
+        ("source_amount", InvalidAmountError),
+        ("target_amount", InvalidAmountError),
+        ("reference_rate", InvalidQuoteError),
+        ("offered_rate", InvalidQuoteError),
+        ("spread", InvalidQuoteError),
+        ("fee_amount", InvalidAmountError),
+        ("rounding_policy", InvalidQuoteError),
+        ("pricing_policy_version", InvalidQuoteError),
+        ("rate_provenance", InvalidQuoteError),
+    ],
+)
+def test_field_type_validation_follows_declaration_order(
+    make_terms,
+    terms_values,
+    first_invalid_field,
+    expected_exception,
+):
+    invalid_values = {
+        "source_amount": None,
+        "target_amount": None,
+        "reference_rate": None,
+        "offered_rate": None,
+        "spread": 0.005,
+        "fee_amount": None,
+        "rounding_policy": None,
+        "pricing_policy_version": 123,
+        "rate_provenance": None,
+    }
+
+    field_order = list(terms_values)
+    first_index = field_order.index(first_invalid_field)
+
+    overrides = {
+        field: invalid_values[field]
+        for field in field_order[first_index:]
+    }
+
+    with pytest.raises(expected_exception):
+        make_terms(**overrides)
+
+
+# Missing required constructor arguments
+@pytest.mark.parametrize(
+    "missing_field",
+    [
+        "source_amount",
+        "target_amount",
+        "reference_rate",
+        "offered_rate",
+        "spread",
+        "fee_amount",
+        "rounding_policy",
+        "pricing_policy_version",
+        "rate_provenance",
+    ],
+)
+def test_all_constructor_fields_are_required(
+    terms_values,
+    missing_field,
+):
+    values = terms_values.copy()
+    values.pop(missing_field)
+
+    with pytest.raises(TypeError):
+        FXExecutionTerms(**values)
+
+
+# Fee and BIGINT boundary cases
+def test_maximum_source_amount_with_zero_fee_is_valid(
+    make_terms,
+    usd,
+):
+    result = make_terms(
+        source_amount=Money(MAX_AMOUNT, usd),
+        fee_amount=Money(0, usd),
+    )
+
+    assert result.total_source_debit == Money(MAX_AMOUNT, usd)
+
+def test_maximum_valid_source_debit_is_accepted(
+    make_terms,
+    usd,
+):
+    result = make_terms(
+        source_amount=Money(MAX_AMOUNT - 1, usd),
+        fee_amount=Money(1, usd),
+    )
+
+    assert result.total_source_debit == Money(MAX_AMOUNT, usd)
+
+
+# Repeated derived-property access
+def test_total_source_debit_is_recomputed_on_each_access(
+    make_terms,
+):
+    result = make_terms()
+
+    first = result.total_source_debit
+    second = result.total_source_debit
+
+    assert first == second
+    assert first is not second
+
+
+# Reconstruction through the normal constructor
+def test_terms_can_be_reconstructed_through_normal_constructor(
+    make_terms,
+):
+    original = make_terms()
+
+    reconstructed = FXExecutionTerms(
+        source_amount=original.source_amount,
+        target_amount=original.target_amount,
+        reference_rate=original.reference_rate,
+        offered_rate=original.offered_rate,
+        spread=original.spread,
+        fee_amount=original.fee_amount,
+        rounding_policy=original.rounding_policy,
+        pricing_policy_version=original.pricing_policy_version,
+        rate_provenance=original.rate_provenance,
+    )
+
+    assert reconstructed == original
+    assert hash(reconstructed) == hash(original)
