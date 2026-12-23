@@ -7,7 +7,11 @@ import pytest
 
 from ledger.domain.entities.fx_quote import FXQuote
 from ledger.domain.enums.fx_quote_status import FXQuoteStatus
-from ledger.domain.exceptions import InvalidQuoteError
+from ledger.domain.exceptions import (
+    InvalidQuoteError,
+    QuoteAlreadyConsumedError,
+    QuoteExpiredError,
+)
 from ledger.domain.value_objects.currency import Currency
 from ledger.domain.value_objects.exchange_rate import ExchangeRate
 from ledger.domain.value_objects.fx_execution_terms import FXExecutionTerms
@@ -344,3 +348,220 @@ def test_quote_hash_remains_stable_after_expiration(make_quote):
 
     assert quote.status == FXQuoteStatus.EXPIRED
     assert hash(quote) == original_hash
+
+
+# Consumption lifecycle validation
+def test_consumption_rejects_timestamp_before_creation(make_quote):
+    quote = make_quote()
+
+    with pytest.raises(InvalidQuoteError):
+        quote.consume(quote.created_at - timedelta(seconds=1))
+
+    assert quote.status == FXQuoteStatus.ACTIVE
+    assert quote.consumed_at is None
+
+
+def test_consumption_accepts_timestamp_immediately_before_expiry(make_quote):
+    quote = make_quote()
+    timestamp = quote.expires_at - timedelta(microseconds=1)
+
+    quote.consume(timestamp)
+
+    assert quote.status == FXQuoteStatus.CONSUMED
+    assert quote.consumed_at == timestamp
+
+
+def test_consumption_rejects_timestamp_exactly_at_expiry(make_quote):
+    quote = make_quote()
+
+    with pytest.raises(QuoteExpiredError):
+        quote.consume(quote.expires_at)
+
+    assert quote.status == FXQuoteStatus.ACTIVE
+    assert quote.consumed_at is None
+    assert quote.expired_at is None
+
+
+# Expiration lifecycle validation
+def test_expiration_rejects_timestamp_before_creation(make_quote):
+    quote = make_quote()
+
+    with pytest.raises(InvalidQuoteError):
+        quote.expire(quote.created_at - timedelta(seconds=1))
+
+    assert quote.status == FXQuoteStatus.ACTIVE
+    assert quote.expired_at is None
+
+
+def test_expiration_rejects_timestamp_before_deadline(make_quote):
+    quote = make_quote()
+
+    with pytest.raises(InvalidQuoteError):
+        quote.expire(quote.expires_at - timedelta(microseconds=1))
+
+    assert quote.status == FXQuoteStatus.ACTIVE
+    assert quote.expired_at is None
+
+
+def test_expiration_accepts_timestamp_exactly_at_deadline(make_quote):
+    quote = make_quote()
+
+    quote.expire(quote.expires_at)
+
+    assert quote.status == FXQuoteStatus.EXPIRED
+    assert quote.expired_at == quote.expires_at
+
+
+# Terminal-state protection
+def test_consumption_rejects_already_consumed_quote(make_quote):
+    quote = make_quote()
+    consumed_at = quote.created_at + timedelta(minutes=1)
+
+    quote.consume(consumed_at)
+
+    with pytest.raises(QuoteAlreadyConsumedError):
+        quote.consume(consumed_at + timedelta(seconds=1))
+
+    assert quote.status == FXQuoteStatus.CONSUMED
+    assert quote.consumed_at == consumed_at
+
+
+def test_expiration_rejects_already_expired_quote(make_quote):
+    quote = make_quote()
+    expired_at = quote.expires_at
+
+    quote.expire(expired_at)
+
+    with pytest.raises(QuoteExpiredError):
+        quote.expire(expired_at + timedelta(seconds=1))
+
+    assert quote.status == FXQuoteStatus.EXPIRED
+    assert expired_at == expired_at
+
+
+def test_consumption_rejects_expired_quote(make_quote):
+    quote = make_quote()
+    quote.expire(quote.expires_at)
+
+    with pytest.raises(QuoteExpiredError):
+        quote.consume(quote.expires_at)
+
+    assert quote.status == FXQuoteStatus.EXPIRED
+    assert quote.consumed_at is None
+
+
+def test_expiration_rejects_consumed_quote(make_quote):
+    quote = make_quote()
+    consumed_at = quote.created_at + timedelta(minutes=1)
+    quote.consume(consumed_at)
+
+    with pytest.raises(QuoteAlreadyConsumedError):
+        quote.expire(quote.expires_at)
+
+    assert quote.status == FXQuoteStatus.CONSUMED
+    assert quote.consumed_at == consumed_at
+    assert quote.expired_at is None
+
+
+# Reconstitution validation
+def test_reconstitution_rejects_active_quote_with_consumed_timestamp(
+    quote_values,
+):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.ACTIVE,
+            consumed_at=quote_values["created_at"],
+            expired_at=None,
+        )
+
+
+def test_reconstitution_rejects_active_quote_with_expired_timestamp(
+    quote_values,
+):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.ACTIVE,
+            consumed_at=None,
+            expired_at=quote_values["expires_at"],
+        )
+
+
+def test_reconstitution_rejects_consumed_quote_without_consumed_timestamp(
+    quote_values,
+):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.CONSUMED,
+            consumed_at=None,
+            expired_at=None,
+        )
+
+
+def test_reconstitution_rejects_consumed_quote_with_expired_timestamp(
+    quote_values,
+):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.CONSUMED,
+            consumed_at=quote_values["created_at"] + timedelta(minutes=1),
+            expired_at=quote_values["expires_at"],
+        )
+
+
+@pytest.mark.parametrize(
+    "consumed_at",
+    [
+        datetime(2026, 12, 20, 9, 59, tzinfo=UTC),
+        datetime(2026, 12, 20, 10, 5, tzinfo=UTC),
+        datetime(2026, 12, 20, 10, 6, tzinfo=UTC),
+    ],
+)
+def test_reconstitution_rejects_invalid_consumption_timestamp(
+    quote_values,
+    consumed_at,
+):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.CONSUMED,
+            consumed_at=consumed_at,
+            expired_at=None,
+        )
+
+
+def test_reconstitution_rejects_expired_quote_without_expired_timestamp(
+    quote_values,
+):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.EXPIRED,
+            consumed_at=None,
+            expired_at=None,
+        )
+
+
+def test_reconstitution_rejects_expired_quote_with_consumed_timestamp(
+    quote_values,
+):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.EXPIRED,
+            consumed_at=quote_values["created_at"] + timedelta(minutes=1),
+            expired_at=quote_values["expires_at"],
+        )
+
+
+def test_reconstitution_rejects_expiration_before_deadline(quote_values):
+    with pytest.raises(InvalidQuoteError):
+        FXQuote.reconstitute(
+            **quote_values,
+            status=FXQuoteStatus.EXPIRED,
+            consumed_at=None,
+            expired_at=quote_values["expires_at"] - timedelta(microseconds=1),
+        )
