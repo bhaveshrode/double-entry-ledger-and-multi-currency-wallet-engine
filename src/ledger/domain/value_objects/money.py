@@ -8,7 +8,7 @@ from ledger.domain.value_objects.currency import Currency
 
 # This is one of the most important domain objects.
 # All monetary values are stored as integer minor units.
-# For example: 
+# For example:
 # Currency Human-readable amount Stored amount
 # INR ₹100.50 10050
 #
@@ -26,7 +26,8 @@ from ledger.domain.value_objects.currency import Currency
 MIN_AMOUNT = -(2**63)
 MAX_AMOUNT = 2**63 - 1
 
-@dataclass(frozen = True, slots = True)
+
+@dataclass(frozen=True, slots=True)
 class Money:
     """
     Monetary value represented as integer minor units.
@@ -44,9 +45,7 @@ class Money:
 
     def __post_init__(self) -> None:
         if isinstance(self.amount, bool) or not isinstance(self.amount, int):
-            raise InvalidAmountError(
-                "Money amount must be an integer in minor units"
-            )
+            raise InvalidAmountError("Money amount must be an integer in minor units")
 
         if not MIN_AMOUNT <= self.amount <= MAX_AMOUNT:
             raise InvalidAmountError(
@@ -55,13 +54,11 @@ class Money:
             )
 
         if not isinstance(self.currency, Currency):
-            raise InvalidAmountError(
-                "Money requires a valid Currency object"
-            )
+            raise InvalidAmountError("Money requires a valid Currency object")
 
     @classmethod
     def zero(cls, currency: Currency) -> "Money":
-        return cls(amount = 0, currency = currency)
+        return cls(amount=0, currency=currency)
 
     @property
     def is_zero(self) -> bool:
@@ -77,16 +74,12 @@ class Money:
 
     def require_positive(self) -> "Money":
         if self.amount <= 0:
-            raise InvalidAmountError(
-                "Amount must be strictly positive"
-            )
+            raise InvalidAmountError("Amount must be strictly positive")
         return self
 
     def require_non_negative(self) -> "Money":
         if self.amount < 0:
-            raise InvalidAmountError(
-                "Amount cannot be negative"
-            )
+            raise InvalidAmountError("Amount cannot be negative")
         return self
 
     def _ensure_same_currency(self, other: "Money") -> None:
@@ -95,37 +88,36 @@ class Money:
 
         if self.currency != other.currency:
             raise CurrencyMismatchError(
-                f"Cannot operate on {self.currency.code} and "
-                f"{other.currency.code}"
+                f"Cannot operate on {self.currency.code} and {other.currency.code}"
             )
 
     def __add__(self, other: "Money") -> "Money":
         self._ensure_same_currency(other)
 
         return Money(
-            amount = self.amount + other.amount,
-            currency = self.currency,
+            amount=self.amount + other.amount,
+            currency=self.currency,
         )
 
     def __sub__(self, other: "Money") -> "Money":
         self._ensure_same_currency(other)
 
         return Money(
-            amount = self.amount - other.amount,
-            currency = self.currency,
+            amount=self.amount - other.amount,
+            currency=self.currency,
         )
 
     def __neg__(self) -> "Money":
         return Money(
-            amount = -self.amount,
-            currency = self.currency,
+            amount=-self.amount,
+            currency=self.currency,
         )
 
     def __str__(self) -> str:
         sign = "-" if self.amount < 0 else ""
         absolute_amount = abs(self.amount)
 
-        divisor = 10 ** self.currency.exponent
+        divisor = 10**self.currency.exponent
         major, minor = divmod(absolute_amount, divisor)
 
         if self.currency.exponent == 0:
@@ -133,7 +125,4 @@ class Money:
 
         minor_text = f"{minor:0{self.currency.exponent}d}"
 
-        return (
-            f"{sign}{major}.{minor_text} "
-            f"{self.currency.code}"
-        )
+        return f"{sign}{major}.{minor_text} {self.currency.code}"

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -9,19 +9,22 @@ from ledger.domain.exceptions import (
     CurrencyMismatchError,
     InvalidAmountError,
     InvalidHoldAmountError,
-    OverCaptureError,
     InvalidHoldOperationError,
+    OverCaptureError,
 )
 from ledger.domain.value_objects.currency import Currency
 from ledger.domain.value_objects.money import Money
+
 
 @pytest.fixture
 def inr() -> Currency:
     return Currency.from_code("INR")
 
+
 @pytest.fixture
 def usd() -> Currency:
     return Currency.from_code("USD")
+
 
 @pytest.fixture
 def hold(inr: Currency) -> Hold:
@@ -39,8 +42,8 @@ def test_hold_creation(
 ) -> None:
     account_id = uuid4()
     hold_id = uuid4()
-    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=timezone.utc)
-    expires_at = datetime(2026, 12, 19, 11, 0, tzinfo=timezone.utc)
+    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
+    expires_at = datetime(2026, 12, 19, 11, 0, tzinfo=UTC)
 
     hold = Hold(
         account_id=account_id,
@@ -55,6 +58,7 @@ def test_hold_creation(
     assert hold.authorized_amount == Money(10000, inr)
     assert hold.created_at == created_at
     assert hold.expires_at == expires_at
+
 
 def test_hold_generates_unique_ids(
     inr: Currency,
@@ -71,10 +75,12 @@ def test_hold_generates_unique_ids(
 
     assert first.id != second.id
 
+
 def test_default_hold_status_is_active(
     hold: Hold,
 ) -> None:
     assert hold.status == HoldStatus.ACTIVE
+
 
 def test_initial_captured_amount_is_zero(
     hold: Hold,
@@ -82,27 +88,31 @@ def test_initial_captured_amount_is_zero(
 ) -> None:
     assert hold.captured_amount == Money.zero(inr)
 
+
 def test_initial_released_amount_is_zero(
     hold: Hold,
     inr: Currency,
 ) -> None:
     assert hold.released_amount == Money.zero(inr)
 
+
 def test_initial_remaining_amount_equals_authorized_amount(
     hold: Hold,
 ) -> None:
     assert hold.remaining_amount == hold.authorized_amount
+
 
 def test_hold_without_expiration_is_valid(
     hold: Hold,
 ) -> None:
     assert hold.expires_at is None
 
+
 def test_hold_creation_with_expiration(
     inr: Currency,
 ) -> None:
-    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=timezone.utc)
-    expires_at = datetime(2026, 12, 19, 11, 0, tzinfo=timezone.utc)
+    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
+    expires_at = datetime(2026, 12, 19, 11, 0, tzinfo=UTC)
 
     hold = Hold(
         account_id=uuid4(),
@@ -120,16 +130,15 @@ def test_hold_creation_with_expiration(
 def test_default_creation_timestamp_is_utc(
     hold: Hold,
 ) -> None:
-    assert hold.created_at.tzinfo == timezone.utc
+    assert hold.created_at.tzinfo == UTC
+
 
 def test_creation_timestamp_is_normalized_to_utc(
     inr: Currency,
 ) -> None:
     ist = timezone(timedelta(hours=5, minutes=30))
 
-    local_timestamp = datetime(
-        2026, 12, 19, 12, 0, tzinfo=ist
-    )
+    local_timestamp = datetime(2026, 12, 19, 12, 0, tzinfo=ist)
 
     hold = Hold(
         account_id=uuid4(),
@@ -137,24 +146,19 @@ def test_creation_timestamp_is_normalized_to_utc(
         created_at=local_timestamp,
     )
 
-    expected = datetime(
-        2026, 12, 19, 6, 30, tzinfo=timezone.utc
-    )
+    expected = datetime(2026, 12, 19, 6, 30, tzinfo=UTC)
 
     assert hold.created_at == expected
-    assert hold.created_at.tzinfo == timezone.utc
+    assert hold.created_at.tzinfo == UTC
+
 
 def test_expiration_timestamp_is_normalized_to_utc(
     inr: Currency,
 ) -> None:
     ist = timezone(timedelta(hours=5, minutes=30))
 
-    created_at = datetime(
-        2026, 12, 19, 10, 0, tzinfo=timezone.utc
-    )
-    expires_at = datetime(
-        2026, 12, 19, 16, 30, tzinfo=ist
-    )
+    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
+    expires_at = datetime(2026, 12, 19, 16, 30, tzinfo=ist)
 
     hold = Hold(
         account_id=uuid4(),
@@ -163,12 +167,10 @@ def test_expiration_timestamp_is_normalized_to_utc(
         expires_at=expires_at,
     )
 
-    expected = datetime(
-        2026, 12, 19, 11, 0, tzinfo=timezone.utc
-    )
+    expected = datetime(2026, 12, 19, 11, 0, tzinfo=UTC)
 
     assert hold.expires_at == expected
-    assert hold.expires_at.tzinfo == timezone.utc
+    assert hold.expires_at.tzinfo == UTC
 
 
 # ---------------------------------------------------------
@@ -184,6 +186,7 @@ def test_invalid_hold_id_is_rejected(
             id="invalid-id",  # type: ignore[arg-type]
         )
 
+
 def test_invalid_account_id_is_rejected(
     inr: Currency,
 ) -> None:
@@ -193,12 +196,14 @@ def test_invalid_account_id_is_rejected(
             authorized_amount=Money(10000, inr),
         )
 
+
 def test_invalid_authorized_amount_type_is_rejected() -> None:
     with pytest.raises(InvalidHoldOperationError):
         Hold(
             account_id=uuid4(),
             authorized_amount=10000,  # type: ignore[arg-type]
         )
+
 
 @pytest.mark.parametrize("amount", [0, -1, -10000])
 def test_non_positive_authorized_amount_is_rejected(
@@ -211,6 +216,7 @@ def test_non_positive_authorized_amount_is_rejected(
             authorized_amount=Money(amount, inr),
         )
 
+
 def test_creation_timestamp_must_be_datetime(
     inr: Currency,
 ) -> None:
@@ -220,6 +226,7 @@ def test_creation_timestamp_must_be_datetime(
             authorized_amount=Money(10000, inr),
             created_at="2026-12-19",  # type: ignore[arg-type]
         )
+
 
 def test_creation_timestamp_must_be_timezone_aware(
     inr: Currency,
@@ -231,6 +238,7 @@ def test_creation_timestamp_must_be_timezone_aware(
             created_at=datetime(2026, 12, 19, 10, 0),
         )
 
+
 def test_expiration_timestamp_must_be_datetime(
     inr: Currency,
 ) -> None:
@@ -240,6 +248,7 @@ def test_expiration_timestamp_must_be_datetime(
             authorized_amount=Money(10000, inr),
             expires_at="2026-12-19",  # type: ignore[arg-type]
         )
+
 
 def test_expiration_timestamp_must_be_timezone_aware(
     inr: Currency,
@@ -251,12 +260,11 @@ def test_expiration_timestamp_must_be_timezone_aware(
             expires_at=datetime(2026, 12, 19, 11, 0),
         )
 
+
 def test_expiration_must_be_later_than_creation(
     inr: Currency,
 ) -> None:
-    created_at = datetime(
-        2026, 12, 19, 10, 0, tzinfo=timezone.utc
-    )
+    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
 
     with pytest.raises(InvalidHoldOperationError):
         Hold(
@@ -266,12 +274,11 @@ def test_expiration_must_be_later_than_creation(
             expires_at=created_at,
         )
 
+
 def test_expiration_cannot_be_before_creation(
     inr: Currency,
 ) -> None:
-    created_at = datetime(
-        2026, 12, 19, 10, 0, tzinfo=timezone.utc
-    )
+    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
     expires_at = created_at - timedelta(seconds=1)
 
     with pytest.raises(InvalidHoldOperationError):
@@ -302,6 +309,7 @@ def test_hold_fields_cannot_be_assigned_directly(
     with pytest.raises(AttributeError):
         hold.released_amount = Money(1000, inr)  # type: ignore[misc]
 
+
 def test_holds_with_same_ids_are_equal(
     inr: Currency,
 ) -> None:
@@ -322,6 +330,7 @@ def test_holds_with_same_ids_are_equal(
     assert first == second
     assert hash(first) == hash(second)
 
+
 def test_holds_with_different_ids_are_not_equal(
     inr: Currency,
 ) -> None:
@@ -337,6 +346,7 @@ def test_holds_with_different_ids_are_not_equal(
 
     assert first != second
 
+
 def test_hold_hash_remains_stable(
     hold: Hold,
 ) -> None:
@@ -346,7 +356,6 @@ def test_hold_hash_remains_stable(
 
     assert hash(hold) == original_hash
     assert hold in holds
-
 
 
 def test_partial_capture(hold, inr):
@@ -542,9 +551,10 @@ def test_release_cannot_exceed_remaining_amount(hold, inr):
         hold.status,
     ) == original_state
 
+
 @pytest.fixture
 def expiring_hold(inr: Currency) -> Hold:
-    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=timezone.utc)
+    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
 
     return Hold(
         account_id=uuid4(),
@@ -553,9 +563,11 @@ def expiring_hold(inr: Currency) -> Hold:
         expires_at=created_at + timedelta(hours=1),
     )
 
+
 # ---------------------------------------------------------
 # Hold void and expiration
 # ---------------------------------------------------------
+
 
 def test_void_releases_remaining_amount(
     hold: Hold,
@@ -658,9 +670,7 @@ def test_expire_is_allowed_at_or_after_expiration(
     expiring_hold: Hold,
     seconds_after_expiry: int,
 ) -> None:
-    timestamp = expiring_hold.expires_at + timedelta(
-        seconds=seconds_after_expiry
-    )
+    timestamp = expiring_hold.expires_at + timedelta(seconds=seconds_after_expiry)
 
     expiring_hold.expire(timestamp)
 
@@ -679,9 +689,7 @@ def test_expire_before_deadline_is_rejected(
     )
 
     with pytest.raises(InvalidHoldOperationError):
-        expiring_hold.expire(
-            expiring_hold.expires_at - timedelta(seconds=1)
-        )
+        expiring_hold.expire(expiring_hold.expires_at - timedelta(seconds=1))
 
     state_after = (
         expiring_hold.captured_amount,
@@ -704,6 +712,7 @@ def test_expire_without_configured_deadline_is_rejected(
 # Expiration boundaries for capture, release, and void
 # ---------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "operation",
     ["capture", "release", "void"],
@@ -715,9 +724,7 @@ def test_operations_are_rejected_at_or_after_expiration(
     operation: str,
     seconds_after_expiry: int,
 ) -> None:
-    timestamp = expiring_hold.expires_at + timedelta(
-        seconds=seconds_after_expiry
-    )
+    timestamp = expiring_hold.expires_at + timedelta(seconds=seconds_after_expiry)
 
     state_before = (
         expiring_hold.captured_amount,
@@ -772,6 +779,7 @@ def test_release_is_allowed_immediately_before_expiration(
 # Operation timestamp cannot precede Hold creation
 # ---------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "operation",
     ["capture", "release", "void", "expire"],
@@ -809,9 +817,11 @@ def test_operations_reject_timestamp_before_creation(
 
     assert state_after == state_before
 
+
 # ---------------------------------------------------------
 # Invalid amount types
 # ---------------------------------------------------------
+
 
 @pytest.mark.parametrize("operation", ["capture", "release"])
 def test_operations_reject_non_money_amount(
@@ -842,6 +852,7 @@ def test_operations_reject_non_money_amount(
 # ---------------------------------------------------------
 # Currency mismatch
 # ---------------------------------------------------------
+
 
 @pytest.mark.parametrize("operation", ["capture", "release"])
 def test_operations_reject_amount_with_different_currency(
@@ -874,6 +885,7 @@ def test_operations_reject_amount_with_different_currency(
 # ---------------------------------------------------------
 # Invalid operation timestamps
 # ---------------------------------------------------------
+
 
 @pytest.mark.parametrize(
     "operation",
@@ -932,6 +944,7 @@ def test_operations_reject_invalid_timestamps(
 # Terminal-state operation rejection
 # ---------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "terminalization",
     [
@@ -950,9 +963,7 @@ def test_terminal_hold_rejects_all_lifecycle_operations(
     terminalization: str,
     operation: str,
 ) -> None:
-    created_at = datetime(
-        2026, 12, 19, 10, 0, tzinfo=timezone.utc
-    )
+    created_at = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
     expires_at = created_at + timedelta(hours=1)
 
     hold = Hold(
@@ -999,9 +1010,11 @@ def test_terminal_hold_rejects_all_lifecycle_operations(
         hold.remaining_amount,
     ) == state_before
 
+
 # ---------------------------------------------------------
 # Hold identity and equality
 # ---------------------------------------------------------
+
 
 def test_holds_with_same_id_are_equal(
     inr: Currency,
@@ -1080,9 +1093,11 @@ def test_hold_can_be_used_in_a_set_by_identity(
 
     assert len(holds) == 1
 
+
 # ---------------------------------------------------------
 # Hold immutability
 # ---------------------------------------------------------
+
 
 def test_hold_fields_remain_immutable_after_creation(
     hold: Hold,
@@ -1114,9 +1129,11 @@ def test_hold_account_association_cannot_be_changed(
     with pytest.raises(AttributeError):
         hold.account_id = uuid4()  # type: ignore[misc]
 
+
 # ---------------------------------------------------------
 # Partial operations followed by void
 # ---------------------------------------------------------
+
 
 def test_partial_capture_followed_by_void(
     hold: Hold,
@@ -1178,6 +1195,7 @@ def test_partial_capture_and_release_followed_by_void(
 # Partial operations followed by expiration
 # ---------------------------------------------------------
 
+
 def test_partial_capture_followed_by_expiration(
     expiring_hold: Hold,
     inr: Currency,
@@ -1233,9 +1251,11 @@ def test_partial_capture_and_release_followed_by_expiration(
     assert expiring_hold.remaining_amount == Money.zero(inr)
     assert expiring_hold.status == HoldStatus.EXPIRED
 
+
 # ---------------------------------------------------------
 # Repeated operations and exact remaining amount
 # ---------------------------------------------------------
+
 
 def test_multiple_captures_can_consume_exact_authorization(
     hold: Hold,

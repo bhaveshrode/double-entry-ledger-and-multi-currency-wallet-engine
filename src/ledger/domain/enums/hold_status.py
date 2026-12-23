@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+
 class HoldStatus(StrEnum):
     ACTIVE = "ACTIVE"
     COMPLETED = "COMPLETED"

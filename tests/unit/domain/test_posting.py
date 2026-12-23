@@ -16,6 +16,7 @@ from ledger.domain.value_objects.money import Money
 def inr() -> Currency:
     return Currency.from_code("INR")
 
+
 @pytest.fixture
 def posting(inr: Currency) -> Posting:
     return Posting(
@@ -41,6 +42,7 @@ def test_posting_creation(inr: Currency) -> None:
     assert posting.direction == EntryDirection.DEBIT
     assert posting.amount == Money(10000, inr)
     assert isinstance(posting.id, type(uuid4()))
+
 
 def test_posting_generates_unique_ids(
     inr: Currency,
@@ -71,18 +73,20 @@ def test_posting_rejects_invalid_id(
             account_id=uuid4(),
             direction=EntryDirection.DEBIT,
             amount=Money(10000, inr),
-            id="invalid-id",     # type: ignore[arg-type]
+            id="invalid-id",  # type: ignore[arg-type]
         )
+
 
 def test_posting_rejects_invalid_account_id(
     inr: Currency,
 ) -> None:
     with pytest.raises(InvalidAccountOperationError):
         Posting(
-            account_id="invalid-id",    # type: ignore[arg-type]
+            account_id="invalid-id",  # type: ignore[arg-type]
             direction=EntryDirection.DEBIT,
             amount=Money(10000, inr),
         )
+
 
 def test_posting_rejects_invalid_direction(
     inr: Currency,
@@ -90,9 +94,10 @@ def test_posting_rejects_invalid_direction(
     with pytest.raises(InvalidAccountOperationError):
         Posting(
             account_id=uuid4(),
-            direction="INVALID",    # type: ignore[arg-type]
+            direction="INVALID",  # type: ignore[arg-type]
             amount=Money(1000, inr),
         )
+
 
 def test_posting_rejects_invalid_amount_type() -> None:
     inr = Currency.from_code("INR")
@@ -101,8 +106,9 @@ def test_posting_rejects_invalid_amount_type() -> None:
         Posting(
             account_id=uuid4(),
             direction=EntryDirection.DEBIT,
-            amount=1000,    # type: ignore[arg-type]
+            amount=1000,  # type: ignore[arg-type]
         )
+
 
 @pytest.mark.parametrize("amount", [0, -100])
 def test_posting_rejects_non_positive_amount(
@@ -116,6 +122,7 @@ def test_posting_rejects_non_positive_amount(
             amount=Money(amount, inr),
         )
 
+
 # ---------------------------------------------------------
 # Immutability
 # ---------------------------------------------------------
@@ -124,16 +131,16 @@ def test_posting_fields_cannot_be_modified(
     inr: Currency,
 ) -> None:
     with pytest.raises(AttributeError):
-        posting.account_id = uuid4()    # type: ignore[misc]
+        posting.account_id = uuid4()  # type: ignore[misc]
 
     with pytest.raises(AttributeError):
-        posting.direction = EntryDirection.CREDIT   # type: ignore[misc]
+        posting.direction = EntryDirection.CREDIT  # type: ignore[misc]
 
     with pytest.raises(AttributeError):
-        posting.amount = Money(5000, inr)      # type: ignore[misc] 
+        posting.amount = Money(5000, inr)  # type: ignore[misc]
 
     with pytest.raises(AttributeError):
-        posting.id = uuid4()    # type: ignore[misc]
+        posting.id = uuid4()  # type: ignore[misc]
 
 
 # ---------------------------------------------------------
@@ -161,6 +168,7 @@ def test_posting_with_same_id_are_equal(
     assert first == second
     assert hash(first) == hash(second)
 
+
 def test_postings_with_different_ids_are_not_equal(
     inr: Currency,
 ) -> None:
@@ -173,12 +181,11 @@ def test_postings_with_different_ids_are_not_equal(
     )
 
     second = Posting(
-        account_id=account_id,
-        direction=EntryDirection.DEBIT,
-        amount=Money(1000, inr)
+        account_id=account_id, direction=EntryDirection.DEBIT, amount=Money(1000, inr)
     )
 
     assert first != second
+
 
 def test_posting_hash_remains_stable(
     posting: Posting,
@@ -186,6 +193,7 @@ def test_posting_hash_remains_stable(
     original_hash = hash(posting)
 
     assert hash(posting) == original_hash
+
 
 def test_posting_remains_retrievable_from_set(
     posting: Posting,

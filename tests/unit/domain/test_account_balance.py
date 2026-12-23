@@ -1,4 +1,3 @@
-
 from uuid import uuid4
 
 import pytest
@@ -48,6 +47,7 @@ def assert_balance_unchanged(
 # ---------------------------------------------------------
 # AccountBalance construction
 # ---------------------------------------------------------
+
 
 def test_account_balance_creation(inr: Currency) -> None:
     account_id = uuid4()
@@ -202,6 +202,7 @@ def test_initial_version_defaults_to_zero(
 # Immutability and identity
 # ---------------------------------------------------------
 
+
 def test_account_balance_fields_cannot_be_assigned_directly(
     balance: AccountBalance,
     inr: Currency,
@@ -263,6 +264,7 @@ def test_balances_with_different_account_ids_are_not_equal(
 # ---------------------------------------------------------
 # Posting operations
 # ---------------------------------------------------------
+
 
 def test_debit_increases_posted_balance(
     balance: AccountBalance,
@@ -386,6 +388,7 @@ def test_posting_overflow_leaves_state_unchanged(
 # ---------------------------------------------------------
 # Pending outgoing operations
 # ---------------------------------------------------------
+
 
 def test_increase_pending_outgoing(
     balance: AccountBalance,
@@ -538,6 +541,7 @@ def test_pending_increase_overflow_leaves_state_unchanged(
 # ---------------------------------------------------------
 # Outgoing capture
 # ---------------------------------------------------------
+
 
 def test_partial_outgoing_capture(
     inr: Currency,
@@ -711,6 +715,7 @@ def test_capture_posted_balance_overflow_leaves_all_state_unchanged(
 # ---------------------------------------------------------
 # Version behaviour
 # ---------------------------------------------------------
+
 
 def test_each_successful_mutation_increments_version_once(
     balance: AccountBalance,

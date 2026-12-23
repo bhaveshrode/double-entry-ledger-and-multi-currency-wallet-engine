@@ -16,6 +16,7 @@ def test_valid_exchange_rate() -> None:
 
     assert rate.rate == Decimal("84.50")
 
+
 @pytest.mark.parametrize(
     "rate",
     [
@@ -34,11 +35,13 @@ def test_invalid_exchange_rate(rate: Decimal) -> None:
             rate,
         )
 
+
 def test_same_currency_pair_rejected() -> None:
     usd = Currency.from_code("USD")
 
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, usd, Decimal("1"))
+
 
 def test_float_exchange_rate_rejected() -> None:
     with pytest.raises(InvalidQuoteError):
@@ -47,6 +50,7 @@ def test_float_exchange_rate_rejected() -> None:
             Currency.from_code("INR"),
             84.50,  # type: ignore[arg-type]
         )
+
 
 def test_exchange_rate_inversion() -> None:
     rate = ExchangeRate(
@@ -61,65 +65,72 @@ def test_exchange_rate_inversion() -> None:
     assert inverse.quote_currency.code == "USD"
     assert inverse.rate == Decimal("0.5")
 
+
 @pytest.fixture
 def usd():
     return Currency.from_code("USD")
+
 
 @pytest.fixture
 def inr():
     return Currency.from_code("INR")
 
+
 def test_creates_valid_exchange_rate(usd, inr):
-    rate = ExchangeRate(
-        usd, inr, Decimal("84.50")
-    )
+    rate = ExchangeRate(usd, inr, Decimal("84.50"))
 
     assert rate.rate == Decimal("84.50")
+
 
 def test_rejects_zero_rate(usd, inr):
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, inr, Decimal("0"))
 
+
 def test_rejects_negative_rate(usd, inr):
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, inr, Decimal("-1"))
+
 
 def test_rejects_float_rate(usd, inr):
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, inr, 84.50)
 
+
 def test_rejects_infinite_rate(usd, inr):
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, inr, Decimal("Infinity"))
+
 
 def test_rejects_nan_rate(usd, inr):
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, inr, Decimal("NaN"))
 
+
 def test_rejects_same_currency(usd):
     with pytest.raises(InvalidQuoteError):
         ExchangeRate(usd, usd, Decimal("1"))
 
+
 def test_inverts_repeating_decimal(usd, inr):
     rate = ExchangeRate(
-        usd, inr, Decimal("3"),
+        usd,
+        inr,
+        Decimal("3"),
     )
 
     inverted = rate.invert()
 
-    assert inverted.rate == (
-        Decimal("0." + "3" * 50)
-    )
+    assert inverted.rate == (Decimal("0." + "3" * 50))
 
 
 def test_preserves_high_precision_original_rate(usd, inr):
     original_rate = Decimal("84.123456789123456789")
 
-    rate = ExchangeRate(
-        usd, inr, original_rate
-    )
+    rate = ExchangeRate(usd, inr, original_rate)
 
     assert rate.rate == original_rate
+
 
 def test_inversion_does_not_preserve_original_provenance(usd, inr):
     original = ExchangeRate(
@@ -173,6 +184,7 @@ def test_double_inversion_preserves_currency_direction(usd, inr):
 
     # Double inversion is numerically close to the original.
     assert abs(restored.rate - original.rate) < Decimal("1e-49")
+
 
 def test_double_inversion_can_produce_approximation(usd, inr):
     original = ExchangeRate(

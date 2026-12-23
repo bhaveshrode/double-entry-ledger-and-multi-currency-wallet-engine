@@ -1,11 +1,10 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from ledger.domain.enums.hold_status import HoldStatus
 from ledger.domain.exceptions import (
     CurrencyMismatchError,
-    InvalidAmountError,
     InvalidHoldAmountError,
     InvalidHoldOperationError,
     OverCaptureError,
@@ -32,9 +31,7 @@ class Hold:
     account_id: UUID
     authorized_amount: Money
     id: UUID = field(default_factory=uuid4)
-    created_at: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     expires_at: datetime | None = None
 
     captured_amount: Money = field(init=False)
@@ -75,50 +72,33 @@ class Hold:
 
     @property
     def remaining_amount(self) -> Money:
-        return (
-            self.authorized_amount
-            - self.captured_amount
-            - self.released_amount
-        )
+        return self.authorized_amount - self.captured_amount - self.released_amount
 
     def _validate_identity(self) -> None:
         if not isinstance(self.id, UUID):
-            raise InvalidHoldOperationError(
-                "Hold ID must be a UUID"
-            )
+            raise InvalidHoldOperationError("Hold ID must be a UUID")
 
     def _validate_account_id(self) -> None:
         if not isinstance(self.account_id, UUID):
-            raise InvalidHoldOperationError(
-                "Hold account ID must be a UUID"
-            )
+            raise InvalidHoldOperationError("Hold account ID must be a UUID")
 
     def _validate_authorized_amount(self) -> None:
         if not isinstance(self.authorized_amount, Money):
-            raise InvalidHoldOperationError(
-                "Authorized amount must be a Money object"
-            )
+            raise InvalidHoldOperationError("Authorized amount must be a Money object")
 
         self.authorized_amount.require_positive()
 
     def _validate_created_at(self) -> None:
         if not isinstance(self.created_at, datetime):
-            raise InvalidHoldOperationError(
-                "Creation timestamp must be a datetime"
-            )
+            raise InvalidHoldOperationError("Creation timestamp must be a datetime")
 
-        if (
-            self.created_at.tzinfo is None
-            or self.created_at.utcoffset() is None
-        ):
-            raise InvalidHoldOperationError(
-                "Creation timestamp must be timezone-aware"
-            )
+        if self.created_at.tzinfo is None or self.created_at.utcoffset() is None:
+            raise InvalidHoldOperationError("Creation timestamp must be timezone-aware")
 
         object.__setattr__(
             self,
             "created_at",
-            self.created_at.astimezone(timezone.utc),
+            self.created_at.astimezone(UTC),
         )
 
     def _validate_expires_at(self) -> None:
@@ -130,15 +110,12 @@ class Hold:
                 "Expiration timestamp must be a datetime or None"
             )
 
-        if (
-            self.expires_at.tzinfo is None
-            or self.expires_at.utcoffset() is None
-        ):
+        if self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None:
             raise InvalidHoldOperationError(
                 "Expiration timestamp must be timezone-aware"
             )
 
-        normalized = self.expires_at.astimezone(timezone.utc)
+        normalized = self.expires_at.astimezone(UTC)
 
         if normalized <= self.created_at:
             raise InvalidHoldOperationError(
@@ -158,16 +135,14 @@ class Hold:
         timestamp: datetime,
     ) -> datetime:
         if not isinstance(timestamp, datetime):
-            raise InvalidHoldOperationError(
-                "Operation timestamp must be a datetime"
-            )
+            raise InvalidHoldOperationError("Operation timestamp must be a datetime")
 
         if timestamp.tzinfo is None or timestamp.utcoffset() is None:
             raise InvalidHoldOperationError(
                 "Operation timestamp must be timezone-aware"
             )
 
-        normalized = timestamp.astimezone(timezone.utc)
+        normalized = timestamp.astimezone(UTC)
 
         if normalized < self.created_at:
             raise InvalidHoldOperationError(
@@ -180,19 +155,14 @@ class Hold:
         self,
         timestamp: datetime,
     ) -> None:
-        if (
-            self.expires_at is not None
-            and timestamp >= self.expires_at
-        ):
+        if self.expires_at is not None and timestamp >= self.expires_at:
             raise InvalidHoldOperationError(
                 "Hold has reached or passed its expiration deadline"
             )
 
     def _validate_operation_amount(self, amount: Money) -> None:
         if not isinstance(amount, Money):
-            raise InvalidHoldOperationError(
-                "Operation amount must be a Money object"
-            )
+            raise InvalidHoldOperationError("Operation amount must be a Money object")
 
         if amount.currency != self.authorized_amount.currency:
             raise CurrencyMismatchError(
@@ -209,9 +179,7 @@ class Hold:
     ) -> None:
         if amount.amount > self.remaining_amount.amount:
             if capture:
-                raise OverCaptureError(
-                    "Capture amount exceeds remaining authorization"
-                )
+                raise OverCaptureError("Capture amount exceeds remaining authorization")
 
             raise InvalidHoldAmountError(
                 "Release amount exceeds remaining authorization"
@@ -225,9 +193,7 @@ class Hold:
         updates must be coordinated by the application layer.
         """
 
-        normalized_timestamp = self._validate_operation_timestamp(
-            timestamp
-        )
+        normalized_timestamp = self._validate_operation_timestamp(timestamp)
         self._ensure_active()
         self._ensure_before_expiration(normalized_timestamp)
         self._validate_operation_amount(amount)
@@ -235,15 +201,11 @@ class Hold:
 
         new_captured_amount = self.captured_amount + amount
         new_remaining_amount = (
-            self.authorized_amount
-            - new_captured_amount
-            - self.released_amount
+            self.authorized_amount - new_captured_amount - self.released_amount
         )
 
         new_status = (
-            HoldStatus.COMPLETED
-            if new_remaining_amount.is_zero
-            else HoldStatus.ACTIVE
+            HoldStatus.COMPLETED if new_remaining_amount.is_zero else HoldStatus.ACTIVE
         )
 
         object.__setattr__(
@@ -260,9 +222,7 @@ class Hold:
         Releasing the full remainder completes the Hold.
         """
 
-        normalized_timestamp = self._validate_operation_timestamp(
-            timestamp
-        )
+        normalized_timestamp = self._validate_operation_timestamp(timestamp)
         self._ensure_active()
         self._ensure_before_expiration(normalized_timestamp)
         self._validate_operation_amount(amount)
@@ -270,15 +230,11 @@ class Hold:
 
         new_released_amount = self.released_amount + amount
         new_remaining_amount = (
-            self.authorized_amount
-            - self.captured_amount
-            - new_released_amount
+            self.authorized_amount - self.captured_amount - new_released_amount
         )
 
         new_status = (
-            HoldStatus.COMPLETED
-            if new_remaining_amount.is_zero
-            else HoldStatus.ACTIVE
+            HoldStatus.COMPLETED if new_remaining_amount.is_zero else HoldStatus.ACTIVE
         )
 
         object.__setattr__(
@@ -295,9 +251,7 @@ class Hold:
         Void is an intentional cancellation, not an expiration.
         """
 
-        normalized_timestamp = self._validate_operation_timestamp(
-            timestamp
-        )
+        normalized_timestamp = self._validate_operation_timestamp(timestamp)
         self._ensure_active()
         self._ensure_before_expiration(normalized_timestamp)
 
@@ -319,9 +273,7 @@ class Hold:
         the operation timestamp has reached or passed that deadline.
         """
 
-        normalized_timestamp = self._validate_operation_timestamp(
-            timestamp
-        )
+        normalized_timestamp = self._validate_operation_timestamp(timestamp)
         self._ensure_active()
 
         if self.expires_at is None:

@@ -19,13 +19,14 @@ from ledger.domain.value_objects.currency import Currency
 # 3. Base and quote currencies must differ.
 # 4. Preserve rate direction.
 # 5. Do not automatically invert exchange rates.
-# 
+#
 # Notice that inversion is explicit. This prevents accidental interpretation of an INR-per-USD rate as USD-per-INR.
 
 # Significant digits used when calculating an inverted rate.
 INVERSION_PRECISION = 50
 
-@dataclass(frozen = True, slots = True)
+
+@dataclass(frozen=True, slots=True)
 class ExchangeRate:
     """
     Directional exchange rate between two currencies.
@@ -33,7 +34,7 @@ class ExchangeRate:
     Rate interpretation:
         1 base currency = rate quote currency.
 
-    Example: 
+    Example:
         1 USD = 84.50 INR
 
     Design decisions:
@@ -59,9 +60,7 @@ class ExchangeRate:
             raise InvalidQuoteError("Invalid quote currency")
 
         if self.base_currency == self.quote_currency:
-            raise InvalidQuoteError(
-                "Base and quote currencies must differ"
-            )
+            raise InvalidQuoteError("Base and quote currencies must differ")
 
         if not isinstance(self.rate, Decimal):
             raise InvalidQuoteError("Exchange rate must use Decimal")

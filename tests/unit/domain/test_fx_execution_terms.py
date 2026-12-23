@@ -1,6 +1,6 @@
 from dataclasses import FrozenInstanceError
-from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 
@@ -17,19 +17,21 @@ from ledger.domain.value_objects.money import MAX_AMOUNT, Money
 from ledger.domain.value_objects.rate_provenance import RateProvenance
 from ledger.domain.value_objects.rounding_policy import RoundingPolicy
 
+
 @pytest.fixture
 def usd():
     return Currency.from_code("USD")
+
 
 @pytest.fixture
 def inr():
     return Currency.from_code("INR")
 
+
 @pytest.fixture
 def retrieved_at():
-    return datetime(
-        2026, 12, 20, 12, 0, tzinfo=timezone.utc
-    )
+    return datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+
 
 @pytest.fixture
 def provenance(retrieved_at):
@@ -40,23 +42,21 @@ def provenance(retrieved_at):
         retrieved_at=retrieved_at,
     )
 
+
 @pytest.fixture
 def terms_values(usd, inr, provenance):
     return {
         "source_amount": Money(10000, usd),
         "target_amount": Money(845000, inr),
-        "reference_rate": ExchangeRate(
-            usd, inr, Decimal("84.50")
-        ),
-        "offered_rate": ExchangeRate(
-            usd, inr, Decimal("84.0775")
-        ),
+        "reference_rate": ExchangeRate(usd, inr, Decimal("84.50")),
+        "offered_rate": ExchangeRate(usd, inr, Decimal("84.0775")),
         "spread": Decimal("0.005"),
         "fee_amount": Money(100, usd),
         "rounding_policy": RoundingPolicy(),
         "pricing_policy_version": "pricing-v1",
         "rate_provenance": provenance,
     }
+
 
 @pytest.fixture
 def make_terms(terms_values):
@@ -72,26 +72,22 @@ def make_terms(terms_values):
 def test_valid_fx_execution_terms(make_terms):
     result = make_terms()
 
-    assert result.source_amount == Money(
-        10000, result.source_amount.currency
-    )
-    assert result.target_amount == Money(
-        845000, result.target_amount.currency
-    )
+    assert result.source_amount == Money(10000, result.source_amount.currency)
+    assert result.target_amount == Money(845000, result.target_amount.currency)
     assert result.spread == Decimal("0.005")
     assert result.pricing_policy_version == "pricing-v1"
+
 
 def test_total_source_debit(make_terms, usd):
     result = make_terms()
 
     assert result.total_source_debit == Money(10100, usd)
 
+
 def test_total_source_debit_is_derived(make_terms, usd):
     result = make_terms()
 
-    assert result.total_source_debit == (
-        result.source_amount + result.fee_amount
-    )
+    assert result.total_source_debit == (result.source_amount + result.fee_amount)
 
 
 # Field type validation
@@ -118,10 +114,10 @@ def test_invalid_field_types_rejected(
     with pytest.raises(expected_exception):
         make_terms(**{field: value})
 
+
 def test_field_type_validation_precedes_value_validation(
     make_terms,
 ):
-    from ledger.domain.enums.rate_source_type import RateSourceType
 
     with pytest.raises(InvalidQuoteError):
         make_terms(
@@ -132,6 +128,7 @@ def test_field_type_validation_precedes_value_validation(
             rate_provenance=None,
         )
 
+
 def test_all_field_types_are_checked_before_spread_finiteness(
     make_terms,
 ):
@@ -140,6 +137,7 @@ def test_all_field_types_are_checked_before_spread_finiteness(
             spread=Decimal("NaN"),
             rate_provenance=None,
         )
+
 
 def test_first_invalid_field_type_in_declaration_order_wins(
     make_terms,
@@ -166,9 +164,8 @@ def test_non_positive_source_amount_rejected(
     amount,
 ):
     with pytest.raises(InvalidAmountError):
-        make_terms(
-            source_amount=Money(amount, usd)
-        )
+        make_terms(source_amount=Money(amount, usd))
+
 
 @pytest.mark.parametrize(
     "amount",
@@ -183,9 +180,7 @@ def test_non_positive_target_amount_rejected(
     amount,
 ):
     with pytest.raises(InvalidAmountError):
-        make_terms(
-            target_amount=Money(amount, inr)
-        )
+        make_terms(target_amount=Money(amount, inr))
 
 
 # Spread validation
@@ -206,6 +201,7 @@ def test_invalid_spread_types_rejected(
     with pytest.raises(InvalidQuoteError):
         make_terms(spread=spread)
 
+
 @pytest.mark.parametrize(
     "spread",
     [
@@ -221,6 +217,7 @@ def test_non_finite_spread_rejected(
     with pytest.raises(InvalidQuoteError):
         make_terms(spread=spread)
 
+
 @pytest.mark.parametrize(
     "spread",
     [
@@ -235,6 +232,7 @@ def test_out_of_range_spread_rejected(
 ):
     with pytest.raises(InvalidQuoteError):
         make_terms(spread=spread)
+
 
 @pytest.mark.parametrize(
     "spread",
@@ -256,14 +254,11 @@ def test_valid_spread_accepted(
 # Fee validation
 def test_negative_fee_rejected(make_terms, usd):
     with pytest.raises(InvalidAmountError):
-        make_terms(
-            fee_amount=Money(-1, usd)
-        )
+        make_terms(fee_amount=Money(-1, usd))
+
 
 def test_zero_fee_accepted(make_terms, usd):
-    result = make_terms(
-        fee_amount=Money(0, usd)
-    )
+    result = make_terms(fee_amount=Money(0, usd))
 
     assert result.fee_amount == Money(0, usd)
     assert result.total_source_debit == result.source_amount
@@ -275,18 +270,16 @@ def test_same_source_and_target_currency_rejected(
     usd,
 ):
     with pytest.raises(CurrencyMismatchError):
-        make_terms(
-            target_amount=Money(845000, usd)
-        )
+        make_terms(target_amount=Money(845000, usd))
+
 
 def test_fee_currency_must_match_source_currency(
     make_terms,
     inr,
 ):
     with pytest.raises(CurrencyMismatchError):
-        make_terms(
-            fee_amount=Money(100, inr)
-        )
+        make_terms(fee_amount=Money(100, inr))
+
 
 def test_reference_and_offered_rate_pairs_must_match(
     make_terms,
@@ -302,6 +295,7 @@ def test_reference_and_offered_rate_pairs_must_match(
             )
         )
 
+
 def test_source_currency_must_belong_to_rate_pair(
     make_terms,
     inr,
@@ -314,15 +308,15 @@ def test_source_currency_must_belong_to_rate_pair(
             fee_amount=Money(100, eur),
         )
 
+
 def test_target_currency_must_be_opposite_rate_currency(
     make_terms,
 ):
     eur = Currency.from_code("EUR")
 
     with pytest.raises(CurrencyMismatchError):
-        make_terms(
-            target_amount=Money(845000, eur)
-        )
+        make_terms(target_amount=Money(845000, eur))
+
 
 def test_reverse_conversion_direction_is_valid(
     make_terms,
@@ -357,10 +351,9 @@ def test_empty_pricing_policy_version_rejected(
     with pytest.raises(InvalidQuoteError):
         make_terms(pricing_policy_version=version)
 
+
 def test_pricing_policy_version_is_trimmed(make_terms):
-    result = make_terms(
-        pricing_policy_version="  pricing-v2  "
-    )
+    result = make_terms(pricing_policy_version="  pricing-v2  ")
 
     assert result.pricing_policy_version == "pricing-v2"
 
@@ -384,6 +377,7 @@ def test_fx_execution_terms_is_immutable(make_terms):
     with pytest.raises(FrozenInstanceError):
         result.spread = Decimal("0.01")
 
+
 def test_fx_execution_terms_has_no_instance_dictionary(
     make_terms,
 ):
@@ -399,6 +393,7 @@ def test_equal_terms_have_equal_hashes(make_terms):
 
     assert first == second
     assert hash(first) == hash(second)
+
 
 @pytest.mark.parametrize(
     "field,change",
@@ -514,10 +509,7 @@ def test_field_type_validation_follows_declaration_order(
     field_order = list(terms_values)
     first_index = field_order.index(first_invalid_field)
 
-    overrides = {
-        field: invalid_values[field]
-        for field in field_order[first_index:]
-    }
+    overrides = {field: invalid_values[field] for field in field_order[first_index:]}
 
     with pytest.raises(expected_exception):
         make_terms(**overrides)
@@ -560,6 +552,7 @@ def test_maximum_source_amount_with_zero_fee_is_valid(
     )
 
     assert result.total_source_debit == Money(MAX_AMOUNT, usd)
+
 
 def test_maximum_valid_source_debit_is_accepted(
     make_terms,
@@ -606,6 +599,7 @@ def test_terms_can_be_reconstructed_through_normal_constructor(
 
     assert reconstructed == original
     assert hash(reconstructed) == hash(original)
+
 
 @pytest.mark.parametrize(
     "field,invalid_value,expected_exception",

@@ -52,6 +52,7 @@ def test_round_half_even(value, expected):
 
     assert result == Decimal(expected)
 
+
 def test_rounds_jpy_to_zero_decimal_places():
     currency = Currency.from_code("JPY")
     policy = RoundingPolicy(ROUND_HALF_UP)
@@ -63,11 +64,13 @@ def test_rounds_jpy_to_zero_decimal_places():
 
     assert result == Decimal("124")
 
+
 def test_rejects_float():
     policy = RoundingPolicy()
 
     with pytest.raises(InvalidAmountError):
         policy.round(1.235, 2)
+
 
 def test_rejects_negative_decimal_places():
     policy = RoundingPolicy()
@@ -75,9 +78,11 @@ def test_rejects_negative_decimal_places():
     with pytest.raises(InvalidAmountError):
         policy.round(Decimal("1.25"), -1)
 
+
 def test_rejects_invalid_rounding_mode():
     with pytest.raises(InvalidAmountError):
         RoundingPolicy("INVALID")
+
 
 @pytest.mark.parametrize(
     ("mode", "value", "expected"),
@@ -86,15 +91,12 @@ def test_rejects_invalid_rounding_mode():
         (ROUND_HALF_UP, "1.245", "1.25"),
         (ROUND_HALF_UP, "-1.235", "-1.24"),
         (ROUND_HALF_UP, "-1.245", "-1.25"),
-
         (ROUND_HALF_EVEN, "1.235", "1.24"),
         (ROUND_HALF_EVEN, "1.245", "1.24"),
         (ROUND_HALF_EVEN, "-1.235", "-1.24"),
         (ROUND_HALF_EVEN, "-1.245", "-1.24"),
-
         (ROUND_DOWN, "1.239", "1.23"),
         (ROUND_DOWN, "-1.239", "-1.23"),
-
         (ROUND_FLOOR, "1.239", "1.23"),
         (ROUND_FLOOR, "-1.239", "-1.24"),
     ],
@@ -109,6 +111,7 @@ def test_rounding_modes(mode, value, expected):
 
     assert result == Decimal(expected)
 
+
 def test_rejects_amount_exceeding_decimal_context():
     policy = RoundingPolicy(ROUND_HALF_EVEN)
 
@@ -117,6 +120,7 @@ def test_rejects_amount_exceeding_decimal_context():
             Decimal("1e100"),
             2,
         )
+
 
 @pytest.mark.parametrize(
     "rounding_mode",

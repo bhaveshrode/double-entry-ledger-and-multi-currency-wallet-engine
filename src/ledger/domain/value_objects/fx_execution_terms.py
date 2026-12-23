@@ -11,6 +11,7 @@ from ledger.domain.value_objects.money import Money
 from ledger.domain.value_objects.rate_provenance import RateProvenance
 from ledger.domain.value_objects.rounding_policy import RoundingPolicy
 
+
 @dataclass(frozen=True, slots=True)
 class FXExecutionTerms:
     """
@@ -33,64 +34,44 @@ class FXExecutionTerms:
     def __post_init__(self) -> None:
         # Stage 1: Validate all field types in declaration order.
         if not isinstance(self.source_amount, Money):
-            raise InvalidAmountError(
-                "Source amount must be a Money object"
-            )
+            raise InvalidAmountError("Source amount must be a Money object")
 
         if not isinstance(self.target_amount, Money):
-            raise InvalidAmountError(
-                "Target amount must be a Money object"
-            )
+            raise InvalidAmountError("Target amount must be a Money object")
 
         if not isinstance(self.reference_rate, ExchangeRate):
-            raise InvalidQuoteError(
-                "Reference rate must be an ExchangeRate object"
-            )
+            raise InvalidQuoteError("Reference rate must be an ExchangeRate object")
 
         if not isinstance(self.offered_rate, ExchangeRate):
-            raise InvalidQuoteError(
-                "Offered rate must be an ExchangeRate object"
-            )
+            raise InvalidQuoteError("Offered rate must be an ExchangeRate object")
 
         if not isinstance(self.spread, Decimal):
-            raise InvalidQuoteError(
-                "Spread must be a Decimal"
-            )
+            raise InvalidQuoteError("Spread must be a Decimal")
 
         if not isinstance(self.fee_amount, Money):
-            raise InvalidAmountError(
-                "Fee amount must be a Money object"
-            )
+            raise InvalidAmountError("Fee amount must be a Money object")
 
         if not isinstance(self.rounding_policy, RoundingPolicy):
-            raise InvalidQuoteError(
-                "Rounding policy must be a RoundingPolicy object"
-            )
+            raise InvalidQuoteError("Rounding policy must be a RoundingPolicy object")
 
         if not isinstance(self.pricing_policy_version, str):
-            raise InvalidQuoteError(
-                "Pricing policy version must be a string"
-            )
+            raise InvalidQuoteError("Pricing policy version must be a string")
 
         if not isinstance(self.rate_provenance, RateProvenance):
-            raise InvalidQuoteError(
-                "Rate provenance must be a RateProvenance object"
-            )
+            raise InvalidQuoteError("Rate provenance must be a RateProvenance object")
 
         # Stage 2: Validate individual values.
         self.source_amount.require_positive()
         self.target_amount.require_positive()
 
         if not self.spread.is_finite():
-            raise InvalidQuoteError(
-                "Spread must be finite"
-            )
+            raise InvalidQuoteError("Spread must be finite")
 
         if self.spread < Decimal("0") or self.spread >= Decimal("1"):
             raise InvalidQuoteError(
                 "Spread must be greater than or equal to zero and strictly less than one"
             )
-        
+
         self.fee_amount.require_non_negative()
 
         # Stage 3: Validate currency and rate-pair consistency.
@@ -98,9 +79,7 @@ class FXExecutionTerms:
         target_currency = self.target_amount.currency
 
         if self.fee_amount.currency != source_currency:
-            raise CurrencyMismatchError(
-                "Fee currency must match source currency"
-            )
+            raise CurrencyMismatchError("Fee currency must match source currency")
 
         reference_base = self.reference_rate.base_currency
         reference_quote = self.reference_rate.quote_currency
@@ -108,10 +87,7 @@ class FXExecutionTerms:
         offered_base = self.offered_rate.base_currency
         offered_quote = self.offered_rate.quote_currency
 
-        if (
-            reference_base != offered_base
-            or reference_quote != offered_quote
-        ):
+        if reference_base != offered_base or reference_quote != offered_quote:
             raise CurrencyMismatchError(
                 "Reference and offered rates must use the same currency pair"
             )
@@ -134,9 +110,7 @@ class FXExecutionTerms:
         normalized_version = self.pricing_policy_version.strip()
 
         if not normalized_version:
-            raise InvalidQuoteError(
-                "Pricing policy version cannot be empty"
-            )
+            raise InvalidQuoteError("Pricing policy version cannot be empty")
 
         object.__setattr__(
             self,

@@ -51,9 +51,7 @@ class AccountBalance:
 
     def _validate_account_id(self) -> None:
         if not isinstance(self.account_id, UUID):
-            raise InvalidAccountOperationError(
-                "Account ID must be a UUID"
-            )
+            raise InvalidAccountOperationError("Account ID must be a UUID")
 
     def _validate_currency(self) -> None:
         if not isinstance(self.currency, Currency):
@@ -63,9 +61,7 @@ class AccountBalance:
 
     def _validate_posted_balance(self) -> None:
         if not isinstance(self.posted_balance, Money):
-            raise InvalidAccountOperationError(
-                "Posted balance must be a Money object"
-            )
+            raise InvalidAccountOperationError("Posted balance must be a Money object")
 
         if self.posted_balance.currency != self.currency:
             raise CurrencyMismatchError(
@@ -102,9 +98,7 @@ class AccountBalance:
 
     def _validate_mutation_amount(self, amount: Money) -> None:
         if not isinstance(amount, Money):
-            raise InvalidAccountOperationError(
-                "Mutation amount must be a Money object"
-            )
+            raise InvalidAccountOperationError("Mutation amount must be a Money object")
 
         if amount.currency != self.currency:
             raise CurrencyMismatchError(
@@ -115,9 +109,7 @@ class AccountBalance:
 
     def _validate_direction(self, direction: EntryDirection) -> None:
         if not isinstance(direction, EntryDirection):
-            raise InvalidAccountOperationError(
-                "Invalid journal entry direction"
-            )
+            raise InvalidAccountOperationError("Invalid journal entry direction")
 
     def _apply_posting_to_balance(
         self,

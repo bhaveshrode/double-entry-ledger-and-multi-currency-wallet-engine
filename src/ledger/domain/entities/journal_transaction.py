@@ -1,18 +1,17 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from ledger.domain.entities.posting import Posting
+from ledger.domain.enums.entry_direction import EntryDirection
 from ledger.domain.enums.journal_transaction_status import (
     JournalTransactionStatus,
 )
-from ledger.domain.enums.entry_direction import EntryDirection
 from ledger.domain.enums.transaction_type import TransactionType
 from ledger.domain.exceptions import (
     InvalidAccountOperationError,
     UnbalancedTransactionError,
 )
-from ledger.domain.value_objects.money import Money
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -28,9 +27,7 @@ class JournalTransaction:
     transaction_type: TransactionType
     postings: tuple[Posting, ...] = ()
     id: UUID = field(default_factory=uuid4)
-    created_at: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     description: str | None = None
     reference: str | None = None
 
@@ -51,26 +48,17 @@ class JournalTransaction:
 
     def _validate_id(self) -> None:
         if not isinstance(self.id, UUID):
-            raise InvalidAccountOperationError(
-                "Journal transaction ID must be a UUID"
-            )
+            raise InvalidAccountOperationError("Journal transaction ID must be a UUID")
 
     def _validate_transaction_type(self) -> None:
         if not isinstance(self.transaction_type, TransactionType):
-            raise InvalidAccountOperationError(
-                "Invalid journal transaction type"
-            )
+            raise InvalidAccountOperationError("Invalid journal transaction type")
 
     def _validate_created_at(self) -> None:
         if not isinstance(self.created_at, datetime):
-            raise InvalidAccountOperationError(
-                "Created timestamp must be a datetime"
-            )
+            raise InvalidAccountOperationError("Created timestamp must be a datetime")
 
-        if (
-            self.created_at.tzinfo is None
-            or self.created_at.utcoffset() is None
-        ):
+        if self.created_at.tzinfo is None or self.created_at.utcoffset() is None:
             raise InvalidAccountOperationError(
                 "Created timestamp must be timezone-aware"
             )
@@ -78,7 +66,7 @@ class JournalTransaction:
         object.__setattr__(
             self,
             "created_at",
-            self.created_at.astimezone(timezone.utc),
+            self.created_at.astimezone(UTC),
         )
 
     def _validate_description(self) -> None:
@@ -100,9 +88,7 @@ class JournalTransaction:
     def _validate_reference(self) -> None:
         if self.reference is not None:
             if not isinstance(self.reference, str):
-                raise InvalidAccountOperationError(
-                    "Reference must be a string or None"
-                )
+                raise InvalidAccountOperationError("Reference must be a string or None")
 
             normalized = self.reference.strip()
 
@@ -129,9 +115,7 @@ class JournalTransaction:
         posting_ids = [posting.id for posting in postings]
 
         if len(posting_ids) != len(set(posting_ids)):
-            raise InvalidAccountOperationError(
-                "Duplicate posting IDs are not allowed"
-            )
+            raise InvalidAccountOperationError("Duplicate posting IDs are not allowed")
 
         object.__setattr__(self, "postings", postings)
 
@@ -143,16 +127,12 @@ class JournalTransaction:
 
     def _validate_event_timestamp(self, timestamp: datetime) -> datetime:
         if not isinstance(timestamp, datetime):
-            raise InvalidAccountOperationError(
-                "Event timestamp must be a datetime"
-            )
+            raise InvalidAccountOperationError("Event timestamp must be a datetime")
 
         if timestamp.tzinfo is None or timestamp.utcoffset() is None:
-            raise InvalidAccountOperationError(
-                "Event timestamp must be timezone-aware"
-            )
+            raise InvalidAccountOperationError("Event timestamp must be timezone-aware")
 
-        normalized = timestamp.astimezone(timezone.utc)
+        normalized = timestamp.astimezone(UTC)
 
         if normalized < self.created_at:
             raise InvalidAccountOperationError(
@@ -165,9 +145,7 @@ class JournalTransaction:
         self._ensure_draft()
 
         if not isinstance(posting, Posting):
-            raise InvalidAccountOperationError(
-                "Only Posting objects can be added"
-            )
+            raise InvalidAccountOperationError("Only Posting objects can be added")
 
         if any(existing.id == posting.id for existing in self.postings):
             raise InvalidAccountOperationError(
@@ -184,14 +162,10 @@ class JournalTransaction:
         self._ensure_draft()
 
         if not isinstance(posting_id, UUID):
-            raise InvalidAccountOperationError(
-                "Posting ID must be a UUID"
-            )
+            raise InvalidAccountOperationError("Posting ID must be a UUID")
 
         updated_postings = tuple(
-            posting
-            for posting in self.postings
-            if posting.id != posting_id
+            posting for posting in self.postings if posting.id != posting_id
         )
 
         if len(updated_postings) == len(self.postings):
@@ -225,9 +199,7 @@ class JournalTransaction:
                 totals[currency_code]["credit"] += posting.amount.amount
 
             else:
-                raise InvalidAccountOperationError(
-                    "Invalid posting direction"
-                )
+                raise InvalidAccountOperationError("Invalid posting direction")
 
         for currency_code, currency_totals in totals.items():
             if currency_totals["debit"] != currency_totals["credit"]:

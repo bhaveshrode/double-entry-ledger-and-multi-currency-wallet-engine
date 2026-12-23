@@ -1,8 +1,9 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ledger.domain.enums.rate_source_type import RateSourceType
 from ledger.domain.exceptions import InvalidQuoteError
+
 
 @dataclass(frozen=True, slots=True)
 class RateProvenance:
@@ -21,21 +22,15 @@ class RateProvenance:
 
     def __post_init__(self) -> None:
         if not isinstance(self.source_type, RateSourceType):
-            raise InvalidQuoteError(
-                "Source type must be a RateSourceType"
-            )
+            raise InvalidQuoteError("Source type must be a RateSourceType")
 
         if not isinstance(self.source_id, str):
-            raise InvalidQuoteError(
-                "Source ID must be a string"
-            )
+            raise InvalidQuoteError("Source ID must be a string")
 
         normalized_source_id = self.source_id.strip()
 
         if not normalized_source_id:
-            raise InvalidQuoteError(
-                "Source ID cannot be empty"
-            )
+            raise InvalidQuoteError("Source ID cannot be empty")
 
         object.__setattr__(
             self,
@@ -45,16 +40,12 @@ class RateProvenance:
 
         if self.observation_id is not None:
             if not isinstance(self.observation_id, str):
-                raise InvalidQuoteError(
-                    "Observation ID must be a string or None"
-                )
+                raise InvalidQuoteError("Observation ID must be a string or None")
 
             normalized_observation_id = self.observation_id.strip()
 
             if not normalized_observation_id:
-                raise InvalidQuoteError(
-                    "Observation ID cannot be empty"
-                )
+                raise InvalidQuoteError("Observation ID cannot be empty")
 
             object.__setattr__(
                 self,
@@ -96,13 +87,9 @@ class RateProvenance:
         field_name: str,
     ) -> datetime:
         if not isinstance(timestamp, datetime):
-            raise InvalidQuoteError(
-                f"{field_name} must be a datetime"
-            )
+            raise InvalidQuoteError(f"{field_name} must be a datetime")
 
         if timestamp.tzinfo is None or timestamp.utcoffset() is None:
-            raise InvalidQuoteError(
-                f"{field_name} must be timezone-aware"
-            )
+            raise InvalidQuoteError(f"{field_name} must be timezone-aware")
 
-        return timestamp.astimezone(timezone.utc)
+        return timestamp.astimezone(UTC)

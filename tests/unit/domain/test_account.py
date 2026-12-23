@@ -1,5 +1,4 @@
-
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -37,6 +36,7 @@ def account(inr: Currency) -> Account:
 # Account creation
 # ---------------------------------------------------------
 
+
 def test_account_creation(
     account: Account,
     inr: Currency,
@@ -46,7 +46,7 @@ def test_account_creation(
     assert account.status == AccountStatus.ACTIVE
     assert isinstance(account.id, type(uuid4()))
     assert account.owner_id is None
-    assert account.created_at.tzinfo == timezone.utc
+    assert account.created_at.tzinfo == UTC
 
 
 def test_account_creation_with_owner(inr: Currency) -> None:
@@ -81,9 +81,8 @@ def test_account_creation_generates_unique_ids(
 # Overdraft validation
 # ---------------------------------------------------------
 
-def test_default_overdraft_limit_is_none(
-    account: Account
-) -> None:
+
+def test_default_overdraft_limit_is_none(account: Account) -> None:
     assert account.overdraft_limit is None
 
 
@@ -149,6 +148,7 @@ def test_invalid_overdraft_type_is_rejected(
 # Account identity and immutability
 # ---------------------------------------------------------
 
+
 def test_account_id_is_immutable(account: Account) -> None:
     with pytest.raises(AttributeError):
         account.id = uuid4()
@@ -170,6 +170,7 @@ def test_account_currency_is_immutable(
 # ---------------------------------------------------------
 # Account construction validation
 # ---------------------------------------------------------
+
 
 def test_invalid_account_id_is_rejected(
     inr: Currency,
@@ -225,6 +226,7 @@ def test_invalid_account_status_is_rejected(
 # ---------------------------------------------------------
 # Account lifecycle
 # ---------------------------------------------------------
+
 
 def test_account_freeze(account: Account) -> None:
     account.freeze()
@@ -309,6 +311,7 @@ def test_closed_account_cannot_be_closed_again(
 # Posting restrictions
 # ---------------------------------------------------------
 
+
 def test_frozen_account_rejects_postings(
     account: Account,
 ) -> None:
@@ -346,6 +349,7 @@ def test_reactivated_account_allows_postings(
 # Timestamp validation
 # ---------------------------------------------------------
 
+
 def test_creation_timestamp_must_be_timezone_aware(
     inr: Currency,
 ) -> None:
@@ -377,7 +381,7 @@ def test_creation_timestamp_is_normalized_to_utc(
         created_at=local_timestamp,
     )
 
-    assert account.created_at.tzinfo == timezone.utc
+    assert account.created_at.tzinfo == UTC
     assert account.created_at.hour == 6
     assert account.created_at.minute == 30
 
@@ -385,7 +389,7 @@ def test_creation_timestamp_is_normalized_to_utc(
 def test_default_creation_timestamp_is_utc(
     account: Account,
 ) -> None:
-    assert account.created_at.tzinfo == timezone.utc
+    assert account.created_at.tzinfo == UTC
 
 
 def test_account_timestamp_must_be_datetime(
@@ -398,9 +402,11 @@ def test_account_timestamp_must_be_datetime(
             created_at="2026-12-17",  # type: ignore[arg-type]
         )
 
+
 # ---------------------------------------------------------
 # Account identity and hashing
 # ---------------------------------------------------------
+
 
 def test_accounts_with_same_ids_are_equal(
     inr: Currency,
@@ -408,33 +414,35 @@ def test_accounts_with_same_ids_are_equal(
     account_id = uuid4()
 
     first = Account(
-        account_type = AccountType.ASSET,
-        currency = inr,
-        id = account_id,
+        account_type=AccountType.ASSET,
+        currency=inr,
+        id=account_id,
     )
 
     second = Account(
-        account_type = AccountType.ASSET,
-        currency = inr,
-        id = account_id,
+        account_type=AccountType.ASSET,
+        currency=inr,
+        id=account_id,
     )
 
     assert first == second
+
 
 def test_accounts_with_different_ids_are_not_equal(
     inr: Currency,
 ) -> None:
     first = Account(
-        account_type = AccountType.ASSET,
-        currency = inr,
+        account_type=AccountType.ASSET,
+        currency=inr,
     )
 
     second = Account(
-        account_type = AccountType.ASSET,
-        currency = inr,
+        account_type=AccountType.ASSET,
+        currency=inr,
     )
 
     assert first != second
+
 
 def test_account_hash_remains_stable_after_status_change(
     account: Account,
@@ -448,6 +456,7 @@ def test_account_hash_remains_stable_after_status_change(
     account.activate()
 
     assert hash(account) == original_hash
+
 
 def test_account_remains_retrievable_from_set_after_status_change(
     account: Account,

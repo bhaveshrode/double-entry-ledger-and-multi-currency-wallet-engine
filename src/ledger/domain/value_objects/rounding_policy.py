@@ -1,23 +1,23 @@
-
 from dataclasses import dataclass
 from decimal import (
-    Decimal,
-    InvalidOperation,
     ROUND_DOWN,
     ROUND_FLOOR,
     ROUND_HALF_EVEN,
     ROUND_HALF_UP,
+    Decimal,
+    InvalidOperation,
 )
 
 from ledger.domain.exceptions import InvalidAmountError
 
-
-SUPPORTED_ROUNDING_MODES = frozenset({
-    ROUND_HALF_UP,
-    ROUND_HALF_EVEN,
-    ROUND_DOWN,
-    ROUND_FLOOR,
-})
+SUPPORTED_ROUNDING_MODES = frozenset(
+    {
+        ROUND_HALF_UP,
+        ROUND_HALF_EVEN,
+        ROUND_DOWN,
+        ROUND_FLOOR,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,14 +45,10 @@ class RoundingPolicy:
 
     def __post_init__(self) -> None:
         if not isinstance(self.rounding_mode, str):
-            raise InvalidAmountError(
-                "Rounding mode must be a string"
-            )
+            raise InvalidAmountError("Rounding mode must be a string")
 
         if self.rounding_mode not in SUPPORTED_ROUNDING_MODES:
-            raise InvalidAmountError(
-                f"Unsupported rounding mode: {self.rounding_mode}"
-            )
+            raise InvalidAmountError(f"Unsupported rounding mode: {self.rounding_mode}")
 
     def round(
         self,
@@ -61,23 +57,17 @@ class RoundingPolicy:
     ) -> Decimal:
 
         if not isinstance(amount, Decimal):
-            raise InvalidAmountError(
-                "Amount must be a Decimal"
-            )
+            raise InvalidAmountError("Amount must be a Decimal")
 
         if not amount.is_finite():
-            raise InvalidAmountError(
-                "Amount must be finite"
-            )
+            raise InvalidAmountError("Amount must be finite")
 
         if (
             isinstance(decimal_places, bool)
             or not isinstance(decimal_places, int)
             or decimal_places < 0
         ):
-            raise InvalidAmountError(
-                "Decimal places must be a non-negative integer"
-            )
+            raise InvalidAmountError("Decimal places must be a non-negative integer")
 
         try:
             quantum = Decimal("1").scaleb(-decimal_places)

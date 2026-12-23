@@ -5,6 +5,7 @@ from ledger.domain.enums.entry_direction import EntryDirection
 from ledger.domain.exceptions import InvalidAccountOperationError
 from ledger.domain.value_objects.money import Money
 
+
 @dataclass(frozen=True, slots=True, eq=False)
 class Posting:
     """
@@ -27,27 +28,19 @@ class Posting:
 
     def _validate_id(self) -> None:
         if not isinstance(self.id, UUID):
-            raise InvalidAccountOperationError(
-                "Posting ID must be a UUID"
-            )
+            raise InvalidAccountOperationError("Posting ID must be a UUID")
 
     def _validate_account_id(self) -> None:
         if not isinstance(self.account_id, UUID):
-            raise InvalidAccountOperationError(
-                "Posting Account ID must be a UUID"
-            )
+            raise InvalidAccountOperationError("Posting Account ID must be a UUID")
 
     def _validate_direction(self) -> None:
         if not isinstance(self.direction, EntryDirection):
-            raise InvalidAccountOperationError(
-                "Invalid posting direction"
-            )
+            raise InvalidAccountOperationError("Invalid posting direction")
 
     def _validate_amount(self) -> None:
         if not isinstance(self.amount, Money):
-            raise InvalidAccountOperationError(
-                "Posting amount must be a Money object"
-            )
+            raise InvalidAccountOperationError("Posting amount must be a Money object")
 
         self.amount.require_positive()
 

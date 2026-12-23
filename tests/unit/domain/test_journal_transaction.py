@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -22,9 +22,11 @@ from ledger.domain.value_objects.money import Money
 def inr():
     return Currency.from_code("INR")
 
+
 @pytest.fixture
 def usd():
     return Currency.from_code("USD")
+
 
 @pytest.fixture
 def posting(inr):
@@ -34,11 +36,10 @@ def posting(inr):
         amount=Money(10000, inr),
     )
 
+
 @pytest.fixture
 def transaction():
-    return JournalTransaction(
-        transaction_type=TransactionType.TRANSFER
-    )
+    return JournalTransaction(transaction_type=TransactionType.TRANSFER)
 
 
 # ---------------------------------------------------------
@@ -52,15 +53,13 @@ def test_journal_transaction_creation(transaction):
     assert transaction.posted_at is None
     assert transaction.voided_at is None
 
+
 def test_journal_transaction_generates_unique_ids():
-    transaction1 = JournalTransaction(
-        transaction_type=TransactionType.TRANSFER
-    )
-    transaction2 = JournalTransaction(
-        transaction_type=TransactionType.TRANSFER
-    )
+    transaction1 = JournalTransaction(transaction_type=TransactionType.TRANSFER)
+    transaction2 = JournalTransaction(transaction_type=TransactionType.TRANSFER)
 
     assert transaction1.id != transaction2.id
+
 
 def test_journal_transaction_accepts_custom_id():
     transaction_id = uuid4()
@@ -72,6 +71,7 @@ def test_journal_transaction_accepts_custom_id():
 
     assert transaction.id == transaction_id
 
+
 def test_journal_transaction_rejects_invalid_id():
     with pytest.raises(InvalidAccountOperationError):
         JournalTransaction(
@@ -79,11 +79,13 @@ def test_journal_transaction_rejects_invalid_id():
             id="invalid-id",
         )
 
+
 def test_journal_transaction_rejects_invalid_transaction_type():
     with pytest.raises(InvalidAccountOperationError):
         JournalTransaction(
             transaction_type="TRANSFER",
         )
+
 
 def test_journal_transaction_accepts_posting_tuple(posting):
     transaction = JournalTransaction(
@@ -94,6 +96,7 @@ def test_journal_transaction_accepts_posting_tuple(posting):
     assert transaction.postings == (posting,)
     assert isinstance(transaction.postings, tuple)
 
+
 def test_journal_transaction_converts_list_to_tuple(posting):
     transaction = JournalTransaction(
         transaction_type=TransactionType.TRANSFER,
@@ -103,6 +106,7 @@ def test_journal_transaction_converts_list_to_tuple(posting):
     assert transaction.postings == (posting,)
     assert isinstance(transaction.postings, tuple)
 
+
 def test_journal_transaction_rejects_invalid_postings_collection():
     with pytest.raises(InvalidAccountOperationError):
         JournalTransaction(
@@ -110,12 +114,14 @@ def test_journal_transaction_rejects_invalid_postings_collection():
             postings="invalid",
         )
 
+
 def test_journal_transaction_rejects_non_posting_elements():
     with pytest.raises(InvalidAccountOperationError):
         JournalTransaction(
             transaction_type=TransactionType.TRANSFER,
             postings=("invalid-posting",),
         )
+
 
 def test_journal_transaction_rejects_duplicate_posting_ids(inr):
     posting_id = uuid4()
@@ -151,6 +157,7 @@ def test_journal_transaction_rejects_invalid_created_at():
             created_at="2026-12-19",
         )
 
+
 def test_journal_transaction_rejects_naive_created_at():
     with pytest.raises(InvalidAccountOperationError):
         JournalTransaction(
@@ -158,9 +165,14 @@ def test_journal_transaction_rejects_naive_created_at():
             created_at=datetime(2026, 12, 19, 10, 0),
         )
 
+
 def test_journal_transaction_normalizes_created_at_to_utc():
     original = datetime(
-        2026, 12, 19, 15, 30,
+        2026,
+        12,
+        19,
+        15,
+        30,
         tzinfo=timezone(timedelta(hours=5, minutes=30)),
     )
 
@@ -170,11 +182,15 @@ def test_journal_transaction_normalizes_created_at_to_utc():
     )
 
     assert transaction.created_at == datetime(
-        2026, 12, 19, 10, 0,
-        tzinfo=timezone.utc,
+        2026,
+        12,
+        19,
+        10,
+        0,
+        tzinfo=UTC,
     )
 
-    assert transaction.created_at.tzinfo == timezone.utc
+    assert transaction.created_at.tzinfo == UTC
 
 
 # ---------------------------------------------------------
@@ -188,6 +204,7 @@ def test_journal_transaction_rejects_invalid_text_type(field_name):
             **{field_name: 123},
         )
 
+
 @pytest.mark.parametrize("field_name", ["description", "reference"])
 @pytest.mark.parametrize("value", ["", "   ", "\t\n"])
 def test_journal_transaction_rejects_blank_text(field_name, value):
@@ -196,6 +213,7 @@ def test_journal_transaction_rejects_blank_text(field_name, value):
             transaction_type=TransactionType.TRANSFER,
             **{field_name: value},
         )
+
 
 def test_journal_transaction_normalizes_description_and_reference():
     transaction = JournalTransaction(
@@ -206,6 +224,7 @@ def test_journal_transaction_normalizes_description_and_reference():
 
     assert transaction.description == "Wallet transfer"
     assert transaction.reference == "REF-001"
+
 
 def test_journal_transaction_allows_optional_text_to_be_none():
     transaction = JournalTransaction(
@@ -224,9 +243,11 @@ def test_add_posting(posting, transaction):
 
     assert transaction.postings == (posting,)
 
+
 def test_add_posting_rejects_non_posting(transaction):
     with pytest.raises(InvalidAccountOperationError):
         transaction.add_posting("invalid")
+
 
 def test_add_posting_rejects_duplicate_posting_id(posting, transaction):
     transaction.add_posting(posting)
@@ -243,6 +264,7 @@ def test_add_posting_rejects_duplicate_posting_id(posting, transaction):
 
     assert transaction.postings == (posting,)
 
+
 def test_remove_posting(posting, transaction):
     transaction.add_posting(posting)
 
@@ -250,13 +272,16 @@ def test_remove_posting(posting, transaction):
 
     assert transaction.postings == ()
 
+
 def test_remove_posting_rejects_invalid_id(transaction):
     with pytest.raises(InvalidAccountOperationError):
         transaction.remove_posting("invalid-id")
 
+
 def test_remove_posting_rejects_unknown_id(transaction):
     with pytest.raises(InvalidAccountOperationError):
         transaction.remove_posting(uuid4())
+
 
 def test_posting_management_preserves_other_postings(inr, transaction):
     posting1 = Posting(
@@ -286,12 +311,14 @@ def test_journal_transaction_rejects_direct_field_assignment(transaction):
     with pytest.raises(AttributeError):
         transaction.status = JournalTransactionStatus.POSTED
 
+
 def test_journal_transaction_rejects_direct_postings_assignment(
     transaction,
     posting,
 ):
     with pytest.raises(AttributeError):
         transaction.postings = (posting,)
+
 
 def test_journal_transaction_identity_equality():
     transaction_id = uuid4()
@@ -311,21 +338,17 @@ def test_journal_transaction_identity_equality():
     assert transaction1 == transaction2
     assert hash(transaction1) == hash(transaction2)
 
-def test_journal_transactions_with_different_ids_are_not_equal():
-    transaction1 = JournalTransaction(
-        transaction_type=TransactionType.TRANSFER
-    )
 
-    transaction2 = JournalTransaction(
-        transaction_type=TransactionType.TRANSFER
-    )
+def test_journal_transactions_with_different_ids_are_not_equal():
+    transaction1 = JournalTransaction(transaction_type=TransactionType.TRANSFER)
+
+    transaction2 = JournalTransaction(transaction_type=TransactionType.TRANSFER)
 
     assert transaction1 != transaction2
 
+
 def test_journal_transaction_hash_is_stable():
-    transaction = JournalTransaction(
-        transaction_type=TransactionType.TRANSFER
-    )
+    transaction = JournalTransaction(transaction_type=TransactionType.TRANSFER)
 
     transaction_hash = hash(transaction)
 
@@ -355,6 +378,7 @@ def create_posting(account_id, direction, amount, currency):
         amount=Money(amount, currency),
     )
 
+
 def create_balanced_transaction(currency):
     debit = create_posting(
         uuid4(),
@@ -381,14 +405,14 @@ def create_balanced_transaction(currency):
 # ---------------------------------------------------------
 def test_post_rejects_transaction_with_no_postings(transaction):
     with pytest.raises(UnbalancedTransactionError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
 
 
 def test_post_rejects_transaction_with_one_posting(posting, transaction):
     transaction.add_posting(posting)
 
     with pytest.raises(UnbalancedTransactionError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
 
 
 # ---------------------------------------------------------
@@ -397,12 +421,13 @@ def test_post_rejects_transaction_with_one_posting(posting, transaction):
 def test_post_accepts_balanced_single_currency_transaction(inr):
     transaction = create_balanced_transaction(inr)
 
-    posted_at = datetime.now(timezone.utc)
+    posted_at = datetime.now(UTC)
     transaction.post(posted_at)
 
     assert transaction.status == JournalTransactionStatus.POSTED
     assert transaction.posted_at == posted_at
     assert transaction.voided_at is None
+
 
 def test_post_rejects_unbalanced_single_currency_transaction(inr):
     debit = create_posting(
@@ -425,7 +450,8 @@ def test_post_rejects_unbalanced_single_currency_transaction(inr):
     )
 
     with pytest.raises(UnbalancedTransactionError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
+
 
 def test_post_accepts_multiple_postings_per_account(inr):
     account_id = uuid4()
@@ -456,7 +482,7 @@ def test_post_accepts_multiple_postings_per_account(inr):
         postings=(debit1, debit2, credit),
     )
 
-    transaction.post(datetime.now(timezone.utc))
+    transaction.post(datetime.now(UTC))
 
     assert transaction.status == JournalTransactionStatus.POSTED
 
@@ -469,18 +495,10 @@ def test_post_accepts_independently_balanced_multiple_currencies(
     usd,
 ):
     postings = (
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, 10000, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, 10000, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, 5000, usd
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, 5000, usd
-        ),
+        create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr),
+        create_posting(uuid4(), EntryDirection.CREDIT, 10000, inr),
+        create_posting(uuid4(), EntryDirection.DEBIT, 5000, usd),
+        create_posting(uuid4(), EntryDirection.CREDIT, 5000, usd),
     )
 
     transaction = JournalTransaction(
@@ -488,27 +506,20 @@ def test_post_accepts_independently_balanced_multiple_currencies(
         postings=postings,
     )
 
-    transaction.post(datetime.now(timezone.utc))
+    transaction.post(datetime.now(UTC))
 
     assert transaction.status == JournalTransactionStatus.POSTED
+
 
 def test_post_rejects_unbalanced_inr_even_if_usd_balances(
     inr,
     usd,
 ):
     postings = (
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, 10000, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, 9000, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, 5000, usd
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, 5000, usd
-        ),
+        create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr),
+        create_posting(uuid4(), EntryDirection.CREDIT, 9000, inr),
+        create_posting(uuid4(), EntryDirection.DEBIT, 5000, usd),
+        create_posting(uuid4(), EntryDirection.CREDIT, 5000, usd),
     )
 
     transaction = JournalTransaction(
@@ -517,25 +528,18 @@ def test_post_rejects_unbalanced_inr_even_if_usd_balances(
     )
 
     with pytest.raises(UnbalancedTransactionError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
+
 
 def test_post_rejects_unbalanced_usd_even_if_inr_balances(
     inr,
     usd,
 ):
     postings = (
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, 10000, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, 10000, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, 5000, usd
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, 4000, usd
-        ),
+        create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr),
+        create_posting(uuid4(), EntryDirection.CREDIT, 10000, inr),
+        create_posting(uuid4(), EntryDirection.DEBIT, 5000, usd),
+        create_posting(uuid4(), EntryDirection.CREDIT, 4000, usd),
     )
 
     transaction = JournalTransaction(
@@ -544,19 +548,16 @@ def test_post_rejects_unbalanced_usd_even_if_inr_balances(
     )
 
     with pytest.raises(UnbalancedTransactionError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
+
 
 def test_post_does_not_balance_different_currencies_against_each_other(
     inr,
     usd,
 ):
     postings = (
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, 10000, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, 10000, usd
-        ),
+        create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr),
+        create_posting(uuid4(), EntryDirection.CREDIT, 10000, usd),
     )
 
     transaction = JournalTransaction(
@@ -565,7 +566,7 @@ def test_post_does_not_balance_different_currencies_against_each_other(
     )
 
     with pytest.raises(UnbalancedTransactionError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
 
 
 # ---------------------------------------------------------
@@ -575,18 +576,10 @@ def test_post_accepts_balanced_totals_exceeding_bigint_range(inr):
     large_amount = 6_000_000_000_000_000_000
 
     postings = (
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, large_amount, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.DEBIT, large_amount, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, large_amount, inr
-        ),
-        create_posting(
-            uuid4(), EntryDirection.CREDIT, large_amount, inr
-        ),
+        create_posting(uuid4(), EntryDirection.DEBIT, large_amount, inr),
+        create_posting(uuid4(), EntryDirection.DEBIT, large_amount, inr),
+        create_posting(uuid4(), EntryDirection.CREDIT, large_amount, inr),
+        create_posting(uuid4(), EntryDirection.CREDIT, large_amount, inr),
     )
 
     transaction = JournalTransaction(
@@ -594,7 +587,7 @@ def test_post_accepts_balanced_totals_exceeding_bigint_range(inr):
         postings=postings,
     )
 
-    transaction.post(datetime.now(timezone.utc))
+    transaction.post(datetime.now(UTC))
 
     assert transaction.status == JournalTransactionStatus.POSTED
 
@@ -611,32 +604,32 @@ def test_post_rejects_naive_timestamp(inr):
     assert transaction.status == JournalTransactionStatus.DRAFT
     assert transaction.posted_at is None
 
+
 def test_post_normalizes_timestamp_to_utc(inr):
     transaction = create_balanced_transaction(inr)
 
-    timestamp = transaction.created_at + timedelta(
-        hours=5, minutes=30
-    )
+    timestamp = transaction.created_at + timedelta(hours=5, minutes=30)
 
     transaction.post(timestamp)
 
-    assert transaction.posted_at == timestamp.astimezone(timezone.utc)
+    assert transaction.posted_at == timestamp.astimezone(UTC)
+
 
 def test_post_rejects_timestamp_before_creation(inr):
     created_at = datetime(
-        2026, 12, 19, 12, 0,
-        tzinfo=timezone.utc,
+        2026,
+        12,
+        19,
+        12,
+        0,
+        tzinfo=UTC,
     )
 
     transaction = JournalTransaction(
         transaction_type=TransactionType.TRANSFER,
         postings=(
-            create_posting(
-                uuid4(), EntryDirection.DEBIT, 10000, inr
-            ),
-            create_posting(
-                uuid4(), EntryDirection.CREDIT, 10000, inr
-            ),
+            create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr),
+            create_posting(uuid4(), EntryDirection.CREDIT, 10000, inr),
         ),
         created_at=created_at,
     )
@@ -657,12 +650,8 @@ def test_failed_post_preserves_transaction_state(inr):
     transaction = JournalTransaction(
         transaction_type=TransactionType.TRANSFER,
         postings=(
-            create_posting(
-                uuid4(), EntryDirection.DEBIT, 10000, inr
-            ),
-            create_posting(
-                uuid4(), EntryDirection.CREDIT, 9000, inr
-            ),
+            create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr),
+            create_posting(uuid4(), EntryDirection.CREDIT, 9000, inr),
         ),
     )
 
@@ -672,7 +661,7 @@ def test_failed_post_preserves_transaction_state(inr):
     original_voided_at = transaction.voided_at
 
     with pytest.raises(UnbalancedTransactionError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
 
     assert transaction.postings == original_postings
     assert transaction.status == original_status
@@ -684,7 +673,7 @@ def test_failed_post_preserves_transaction_state(inr):
 # Void lifecycle
 # ---------------------------------------------------------
 def test_void_draft_transaction(transaction):
-    voided_at = datetime.now(timezone.utc)
+    voided_at = datetime.now(UTC)
 
     transaction.void(voided_at)
 
@@ -692,14 +681,14 @@ def test_void_draft_transaction(transaction):
     assert transaction.voided_at == voided_at
     assert transaction.posted_at is None
 
+
 def test_void_normalizes_timestamp_to_utc(transaction):
-    timestamp = transaction.created_at + timedelta(
-        hours=5, minutes=30
-    )
+    timestamp = transaction.created_at + timedelta(hours=5, minutes=30)
 
     transaction.void(timestamp)
 
-    assert transaction.voided_at == timestamp.astimezone(timezone.utc)
+    assert transaction.voided_at == timestamp.astimezone(UTC)
+
 
 def test_void_rejects_naive_timestamp(transaction):
     with pytest.raises(InvalidAccountOperationError):
@@ -708,10 +697,15 @@ def test_void_rejects_naive_timestamp(transaction):
     assert transaction.status == JournalTransactionStatus.DRAFT
     assert transaction.voided_at is None
 
+
 def test_void_rejects_timestamp_before_creation():
     created_at = datetime(
-        2026, 12, 19, 12, 0,
-        tzinfo=timezone.utc,
+        2026,
+        12,
+        19,
+        12,
+        0,
+        tzinfo=UTC,
     )
 
     transaction = JournalTransaction(
@@ -731,38 +725,40 @@ def test_void_rejects_timestamp_before_creation():
 # ---------------------------------------------------------
 def test_posted_transaction_cannot_be_posted_again(inr):
     transaction = create_balanced_transaction(inr)
-    transaction.post(datetime.now(timezone.utc))
+    transaction.post(datetime.now(UTC))
 
     with pytest.raises(InvalidAccountOperationError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
+
 
 def test_posted_transaction_cannot_be_voided(inr):
     transaction = create_balanced_transaction(inr)
-    transaction.post(datetime.now(timezone.utc))
+    transaction.post(datetime.now(UTC))
 
     with pytest.raises(InvalidAccountOperationError):
-        transaction.void(datetime.now(timezone.utc))
+        transaction.void(datetime.now(UTC))
+
 
 def test_voided_transaction_cannot_be_posted(inr):
     transaction = create_balanced_transaction(inr)
-    transaction.void(datetime.now(timezone.utc))
+    transaction.void(datetime.now(UTC))
 
     with pytest.raises(InvalidAccountOperationError):
-        transaction.post(datetime.now(timezone.utc))
+        transaction.post(datetime.now(UTC))
+
 
 def test_voided_transaction_cannot_be_voided_again(transaction):
-    transaction.void(datetime.now(timezone.utc))
+    transaction.void(datetime.now(UTC))
 
     with pytest.raises(InvalidAccountOperationError):
-        transaction.void(datetime.now(timezone.utc))
+        transaction.void(datetime.now(UTC))
+
 
 def test_posted_transaction_cannot_be_modified(inr):
     transaction = create_balanced_transaction(inr)
-    transaction.post(datetime.now(timezone.utc))
+    transaction.post(datetime.now(UTC))
 
-    new_posting = create_posting(
-        uuid4(), EntryDirection.DEBIT, 10000, inr
-    )
+    new_posting = create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr)
 
     with pytest.raises(InvalidAccountOperationError):
         transaction.add_posting(new_posting)
@@ -770,13 +766,12 @@ def test_posted_transaction_cannot_be_modified(inr):
     with pytest.raises(InvalidAccountOperationError):
         transaction.remove_posting(transaction.postings[0].id)
 
+
 def test_voided_transaction_cannot_be_modified(inr):
     transaction = create_balanced_transaction(inr)
-    transaction.void(datetime.now(timezone.utc))
+    transaction.void(datetime.now(UTC))
 
-    new_posting = create_posting(
-        uuid4(), EntryDirection.DEBIT, 10000, inr
-    )
+    new_posting = create_posting(uuid4(), EntryDirection.DEBIT, 10000, inr)
 
     with pytest.raises(InvalidAccountOperationError):
         transaction.add_posting(new_posting)

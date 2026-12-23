@@ -1,6 +1,5 @@
-
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from ledger.domain.enums.account_status import AccountStatus
@@ -14,7 +13,7 @@ from ledger.domain.value_objects.currency import Currency
 from ledger.domain.value_objects.money import Money
 
 
-@dataclass(frozen = True, slots = True, eq = False)
+@dataclass(frozen=True, slots=True, eq=False)
 class Account:
     """
     Represents a ledger account.
@@ -30,7 +29,7 @@ class Account:
 
     account_type: AccountType
     currency: Currency
-    
+
     """
     None means no overdraft facility is configured.
     It must never be interpreted as unlimited overdraft.
@@ -40,9 +39,7 @@ class Account:
     owner_id: UUID | None = None
     status: AccountStatus = AccountStatus.ACTIVE
     overdraft_limit: Money | None = None
-    created_at: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def __post_init__(self) -> None:
         self._validate_identity()
@@ -64,44 +61,30 @@ class Account:
 
     def _validate_identity(self) -> None:
         if not isinstance(self.id, UUID):
-            raise InvalidAccountOperationError(
-                "Account ID must be a UUID"
-            )
+            raise InvalidAccountOperationError("Account ID must be a UUID")
 
     def _validate_owner(self) -> None:
-        if self.owner_id is not None and not isinstance(
-            self.owner_id, UUID
-        ):
-            raise InvalidAccountOperationError(
-                "Owner ID must be a UUID or None"
-            )
+        if self.owner_id is not None and not isinstance(self.owner_id, UUID):
+            raise InvalidAccountOperationError("Owner ID must be a UUID or None")
 
     def _validate_account_type(self) -> None:
         if not isinstance(self.account_type, AccountType):
-            raise InvalidAccountOperationError(
-                "Invalid account type"
-            )
+            raise InvalidAccountOperationError("Invalid account type")
 
     def _validate_currency(self) -> None:
         if not isinstance(self.currency, Currency):
-            raise InvalidAccountOperationError(
-                "Account requires a valid currency"
-            )
+            raise InvalidAccountOperationError("Account requires a valid currency")
 
     def _validate_status(self) -> None:
         if not isinstance(self.status, AccountStatus):
-            raise InvalidAccountOperationError(
-                "Invalid account status"
-            )
+            raise InvalidAccountOperationError("Invalid account status")
 
     def _validate_overdraft_limit(self) -> None:
         if self.overdraft_limit is None:
             return
 
         if not isinstance(self.overdraft_limit, Money):
-            raise InvalidAccountOperationError(
-                "Overdraft limit must be a Money object"
-            )
+            raise InvalidAccountOperationError("Overdraft limit must be a Money object")
 
         if self.overdraft_limit.currency != self.currency:
             raise InvalidAccountOperationError(
@@ -128,16 +111,14 @@ class Account:
         object.__setattr__(
             self,
             "created_at",
-            self.created_at.astimezone(timezone.utc),
+            self.created_at.astimezone(UTC),
         )
 
     def freeze(self) -> None:
         """Freeze an active account."""
 
         if self.status != AccountStatus.ACTIVE:
-            raise InvalidAccountOperationError(
-                "Only active accounts can be frozen"
-            )
+            raise InvalidAccountOperationError("Only active accounts can be frozen")
 
         object.__setattr__(
             self,
@@ -149,9 +130,7 @@ class Account:
         """Reactivate a frozen account."""
 
         if self.status != AccountStatus.FROZEN:
-            raise InvalidAccountOperationError(
-                "Only frozen accounts can be activated"
-            )
+            raise InvalidAccountOperationError("Only frozen accounts can be activated")
 
         object.__setattr__(
             self,
@@ -167,9 +146,7 @@ class Account:
         """
 
         if self.status == AccountStatus.CLOSED:
-            raise InvalidAccountOperationError(
-                "Account is already closed"
-            )
+            raise InvalidAccountOperationError("Account is already closed")
 
         object.__setattr__(
             self,
@@ -181,9 +158,7 @@ class Account:
         """Ensure the account is active before posting."""
 
         if self.status == AccountStatus.FROZEN:
-            raise AccountFrozenError(
-                "Cannot post transactions to a frozen account"
-            )
+            raise AccountFrozenError("Cannot post transactions to a frozen account")
 
         if self.status == AccountStatus.CLOSED:
             raise InvalidAccountOperationError(
