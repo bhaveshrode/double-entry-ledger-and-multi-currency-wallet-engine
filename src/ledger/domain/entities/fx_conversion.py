@@ -13,10 +13,10 @@ class FXConversion:
 
     FXConversion is an immutable record of a completed financial execution.
     It references the originating quote and posted journal transaction
-    wihtout owning either entity.
+    without owning either entity.
 
     Cross-entity consistency and financial execution verification are
-    responsibilities of the application overflow.
+    responsibilities of the application workflow.
     """
 
     id: UUID
