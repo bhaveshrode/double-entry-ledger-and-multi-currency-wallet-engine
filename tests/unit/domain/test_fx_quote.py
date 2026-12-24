@@ -436,7 +436,7 @@ def test_expiration_rejects_already_expired_quote(make_quote):
         quote.expire(expired_at + timedelta(seconds=1))
 
     assert quote.status == FXQuoteStatus.EXPIRED
-    assert expired_at == expired_at
+    assert quote.expired_at == expired_at
 
 
 def test_consumption_rejects_expired_quote(make_quote):
